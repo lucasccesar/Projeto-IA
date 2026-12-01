@@ -57,6 +57,7 @@ A análise SHAP mostra quanto cada feature moveu cada previsão. Todos os modelo
 | Modelo | Grupos mais importantes | Código | Documentação |
 | --- | --- | --- | --- |
 | HistGradientBoosting + PSO | Kills por round (54,5%), Dano (14,1%), Nível (9,7%) | `src/models/hist_gradient_boosting_shap.py` | [`docs/shap.md`](docs/shap.md) |
+| Regressão Linear | Kills por round (39,0%), Kills (25,4%), Dano (15,7%) | `src/models/regressao_linear_shap.py` | [Resultados e comparação com os coeficientes](docs/shap.md#6-regressão-linear) |
 
 ## Como reproduzir
 
@@ -73,6 +74,7 @@ python -m src.models.hist_gradient_boosting --teste      # results/metrics/hist_
 python -m src.models.hist_gradient_boosting_pso          # results/metrics/hist_gradient_boosting_pso_historico.csv, _kills.csv e a figura de convergência
 python -m src.models.hist_gradient_boosting_pso --teste  # results/metrics/hist_gradient_boosting_pso_teste.csv
 python -m src.models.hist_gradient_boosting_shap         # results/metrics/hist_gradient_boosting_shap_*.csv e as figuras do SHAP
+python -m src.models.regressao_linear_shap               # results/metrics/regressao_linear_shap_*.csv e as figuras do SHAP
 pytest                                                   # testes automatizados
 ```
 
@@ -117,7 +119,8 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 │   │   ├── knn.py
 │   │   ├── hist_gradient_boosting.py
 │   │   ├── hist_gradient_boosting_pso.py
-│   │   └── hist_gradient_boosting_shap.py
+│   │   ├── hist_gradient_boosting_shap.py
+│   │   └── regressao_linear_shap.py
 │   ├── evaluation/
 │   │   ├── explicabilidade.py    # análise SHAP compartilhada por todos os modelos
 │   │   ├── metricas.py           # MAE, RMSE e R², iguais para todos os modelos
