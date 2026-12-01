@@ -1,0 +1,2 @@
+conjunto,modelo,criterion,max_depth,min_samples_leaf,min_samples_split,max_features,partidas,MAE,RMSE,R2
+validacao,arvore_decisao_ag,poisson,20,952,508,0.800545,25916,5.387562,6.955109,0.151558
