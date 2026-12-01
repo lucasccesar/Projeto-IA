@@ -23,6 +23,11 @@ from src.utils.caminhos import PASTA_FIGURAS, PASTA_METRICAS
 
 MODELO = "arvore_decisao_shap"
 
+ARQUIVO_VALORES = f"{MODELO}_valores.csv"
+ARQUIVO_FEATURES = f"{MODELO}_features.csv"
+ARQUIVO_GRUPOS = f"{MODELO}_grupos.csv"
+ARQUIVO_COMPARACAO = f"{MODELO}_comparacao.csv"
+
 
 def selecionar_configuracao(pasta: Path = PASTA_METRICAS) -> tuple[str, float, dict]:
     """Lê as três buscas e retorna a origem, o MAE e os parâmetros da vencedora."""
@@ -79,10 +84,10 @@ def main() -> None:
     duracao_analise = time.perf_counter() - inicio
 
     comparacao = comparar_importancias(analise.features, arvore)
-    salvar_tabela(analise.valores, f"{MODELO}_valores.csv")
-    salvar_tabela(analise.features, f"{MODELO}_features.csv")
-    salvar_tabela(analise.grupos, f"{MODELO}_grupos.csv")
-    salvar_tabela(comparacao, f"{MODELO}_comparacao.csv")
+    salvar_tabela(analise.valores, ARQUIVO_VALORES)
+    salvar_tabela(analise.features, ARQUIVO_FEATURES)
+    salvar_tabela(analise.grupos, ARQUIVO_GRUPOS)
+    salvar_tabela(comparacao, ARQUIVO_COMPARACAO)
     salvar_graficos(analise, PASTA_FIGURAS, MODELO)
     duracao_total = time.perf_counter() - inicio
 
