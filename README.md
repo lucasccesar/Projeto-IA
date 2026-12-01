@@ -50,6 +50,14 @@ Todos os modelos usam as 25 features de histórico do dataset final e são compa
 
 Os gráficos e a comparação completa estão em [`notebooks/06_visualizacao_metricas.ipynb`](notebooks/06_visualizacao_metricas.ipynb).
 
+## Explicabilidade (SHAP)
+
+A análise SHAP mostra quanto cada feature moveu cada previsão. Todos os modelos são explicados nas mesmas 500 partidas da validação, em relação às mesmas 100 partidas de referência do treino (semente 42), com o código compartilhado de `src/evaluation/explicabilidade.py`. Como várias features são correlacionadas, a importância também é calculada por grupo de features.
+
+| Modelo | Grupos mais importantes | Código | Documentação |
+| --- | --- | --- | --- |
+| HistGradientBoosting + PSO | Kills por round (54,5%), Dano (14,1%), Nível (9,7%) | `src/models/hist_gradient_boosting_shap.py` | [`docs/shap.md`](docs/shap.md) |
+
 ## Como reproduzir
 
 Com o ambiente configurado (seção abaixo) e `tb_lobby_stats_player.csv` em `data/raw/`, execute na raiz do projeto:
@@ -64,6 +72,7 @@ python -m src.models.hist_gradient_boosting              # results/metrics/hist_
 python -m src.models.hist_gradient_boosting --teste      # results/metrics/hist_gradient_boosting_teste.csv
 python -m src.models.hist_gradient_boosting_pso          # results/metrics/hist_gradient_boosting_pso_historico.csv, _kills.csv e a figura de convergência
 python -m src.models.hist_gradient_boosting_pso --teste  # results/metrics/hist_gradient_boosting_pso_teste.csv
+python -m src.models.hist_gradient_boosting_shap         # results/metrics/hist_gradient_boosting_shap_*.csv e as figuras do SHAP
 pytest                                                   # testes automatizados
 ```
 
@@ -83,7 +92,8 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 │   ├── regressao_linear.md
 │   ├── arvore_decisao.md
 │   ├── hist_gradient_boosting.md
-│   └── hist_gradient_boosting_pso.md
+│   ├── hist_gradient_boosting_pso.md
+│   └── shap.md                   # análise SHAP (explicabilidade dos modelos)
 ├── notebooks/
 │   ├── 00_compreensao_dataset.ipynb
 │   ├── 01_eda_dataset.ipynb
@@ -106,8 +116,10 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 │   │   ├── arvore_decisao.py
 │   │   ├── knn.py
 │   │   ├── hist_gradient_boosting.py
-│   │   └── hist_gradient_boosting_pso.py
+│   │   ├── hist_gradient_boosting_pso.py
+│   │   └── hist_gradient_boosting_shap.py
 │   ├── evaluation/
+│   │   ├── explicabilidade.py    # análise SHAP compartilhada por todos os modelos
 │   │   ├── metricas.py           # MAE, RMSE e R², iguais para todos os modelos
 │   │   └── resultados.py         # gravação e exibição das tabelas de resultados
 │   └── utils/
@@ -131,7 +143,7 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 - `src/data/`: carregamento dos dados e geração do dataset final de treinamento.
 - `src/preprocessing/`: limpeza, criação das features do histórico e divisão temporal.
 - `src/models/`: baseline e modelos. Cada módulo pode ser executado com `python -m src.models.<nome>`.
-- `src/evaluation/`: métricas e gravação dos resultados, compartilhadas por todos os modelos.
+- `src/evaluation/`: métricas, gravação dos resultados e análise SHAP, compartilhadas por todos os modelos.
 - `src/utils/`: caminhos padrão e funções auxiliares compartilhadas pelo projeto.
 - `tests/`: testes automatizados do código produzido pela equipe.
 - `results/figures/`: figuras e gráficos gerados pelos experimentos (os PNG são versionados).
@@ -150,7 +162,7 @@ Os notebooks devem apoiar a exploração e a comunicação dos experimentos. Col
 
 ## Configuração do ambiente
 
-É recomendado utilizar Python 3.10 ou uma versão mais recente compatível com as dependências do projeto.
+É necessário Python 3.12 ou mais recente: o `shap==0.54.1`, usado na análise de explicabilidade, não instala em versões anteriores.
 
 1. Clone o repositório e acesse sua pasta:
 
