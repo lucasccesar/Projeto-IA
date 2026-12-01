@@ -244,7 +244,13 @@ def analisar_modelo(
 
     Sorteia as amostras, calcula e verifica os valores SHAP e as importâncias.
     """
-    amostras = sortear_amostras(treino, validacao)
+    return analisar_amostras(prever, sortear_amostras(treino, validacao))
+
+
+def analisar_amostras(
+    prever: Callable[[pd.DataFrame], np.ndarray], amostras: AmostrasSHAP
+) -> AnaliseSHAP:
+    """Explica amostras prontas para o modelo, inclusive se já foram padronizadas."""
     explicacao = calcular_valores_shap(prever, amostras)
     previsoes = np.asarray(prever(amostras.explicadas), dtype=float)
     verificacao = verificar_valores_shap(
