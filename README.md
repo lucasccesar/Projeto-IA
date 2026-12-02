@@ -43,6 +43,7 @@ Todos os modelos usam as 25 features de histórico do dataset final e são compa
 | --- | ---: | ---: | ---: | --- | --- |
 | HistGradientBoosting (`loss="absolute_error"`, `max_leaf_nodes=15`, `min_samples_leaf=200`) | 5,358 | 6,937 | 0,156 | `src/models/hist_gradient_boosting.py` | [`docs/hist_gradient_boosting.md`](docs/hist_gradient_boosting.md) |
 | Regressão Linear | 5,362 | 6,925 | 0,159 | `src/models/regressao_linear.py` | [`docs/regressao_linear.md`](docs/regressao_linear.md) |
+| KNN + PSO (`K=413`, distância Manhattan) | 5,375 | 6,933 | 0,157 | `src/models/knn_pso.py` | [`docs/knn_pso.md`](docs/knn_pso.md) |
 | KNN (`K=300`, distância Manhattan) | 5,377 | 6,935 | 0,156 | `src/models/knn.py` | [`notebooks/05_knn.ipynb`](notebooks/05_knn.ipynb) |
 | Árvore de Decisão (`max_depth=6`, `min_samples_leaf=50`) | 5,393 | 6,963 | 0,150 | `src/models/arvore_decisao.py` | [`docs/arvore_decisao.md`](docs/arvore_decisao.md) |
 | Baseline: média histórica | 5,411 | 6,974 | 0,147 | `src/models/baseline.py` | seção acima |
@@ -59,12 +60,13 @@ python -m src.models.baseline                        # results/metrics/baseline_
 python -m src.models.regressao_linear                # results/metrics/regressao_linear_*.csv
 python -m src.models.arvore_decisao                  # results/metrics/arvore_decisao_*.csv e a figura de overfitting
 python -m src.models.knn                             # results/metrics/knn_busca.csv e knn_kills.csv
+python -m src.models.knn_pso                         # results/metrics/knn_pso_*.csv e a figura de convergência
 python -m src.models.hist_gradient_boosting          # results/metrics/hist_gradient_boosting_busca.csv e _kills.csv
 python -m src.models.hist_gradient_boosting --teste  # results/metrics/hist_gradient_boosting_teste.csv
 pytest                                               # testes automatizados
 ```
 
-O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) → features do histórico (`feature_historico`) → dataset final (`dataset_final`) → divisão por data (`separacao_dados`) → modelos → métricas (`evaluation`). A avaliação do KNN no conjunto de teste (`results/metrics/knn_teste.csv`) é feita em `notebooks/05_knn.ipynb`; a do HistGradientBoosting (`results/metrics/hist_gradient_boosting_teste.csv`) é feita pelo comando com `--teste`, que usa a configuração já escolhida na validação.
+O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) → features do histórico (`feature_historico`) → dataset final (`dataset_final`) → divisão por data (`separacao_dados`) → modelos → métricas (`evaluation`). A avaliação do KNN no conjunto de teste (`results/metrics/knn_teste.csv`), com as configurações da grid search e do PSO, é feita em `notebooks/05_knn.ipynb`; a do HistGradientBoosting (`results/metrics/hist_gradient_boosting_teste.csv`) é feita pelo comando com `--teste`, que usa a configuração já escolhida na validação.
 
 ## Estrutura do repositório
 
@@ -79,6 +81,7 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 │   ├── modelos_regressao.md      # seleção dos modelos
 │   ├── regressao_linear.md
 │   ├── arvore_decisao.md
+│   ├── knn_pso.md
 │   └── hist_gradient_boosting.md
 ├── notebooks/
 │   ├── 00_compreensao_dataset.ipynb
@@ -101,6 +104,7 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 │   │   ├── regressao_linear.py
 │   │   ├── arvore_decisao.py
 │   │   ├── knn.py
+│   │   ├── knn_pso.py
 │   │   └── hist_gradient_boosting.py
 │   ├── evaluation/
 │   │   ├── metricas.py           # MAE, RMSE e R², iguais para todos os modelos
