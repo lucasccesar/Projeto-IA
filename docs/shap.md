@@ -1,6 +1,8 @@
 # Análise SHAP
 
 > Issue #47: Criar a base da análise SHAP e aplicá-la ao HistGradientBoostingRegressor
+>
+> Issue #48: Aplicar SHAP à Regressão Linear
 
 ## 1. O que foi feito
 
@@ -207,3 +209,53 @@ A menor previsão da amostra foi de 10,59 kills (posição 3.565 na validação)
 ![Partida com a menor previsão da Árvore de Decisão](../results/figures/arvore_decisao_shap_partida_menor_previsao.png)
 
 ![Partida com a maior previsão da Árvore de Decisão](../results/figures/arvore_decisao_shap_partida_maior_previsao.png)
+
+## Regressão Linear
+
+### Método e reprodução
+
+O pipeline de `StandardScaler` e `LinearRegression` é ajustado nas 120.941 partidas do treino. O scaler ajustado transforma as mesmas 100 partidas de referência e 500 partidas de validação do HGB, sorteadas com semente 42. A análise reutiliza os grupos e o `PermutationExplainer` com o masker independente e o mesmo orçamento de 10 permutações da #47. São usados apenas os conjuntos de treino e validação.
+
+Com o ambiente e o CSV original descritos na seção 1, execute na raiz do projeto:
+
+```bash
+python -m src.data.dataset_final
+python -m src.models.regressao_linear_shap
+```
+
+Nesta execução, o treino e a análise levaram **7,8 s**, e o tempo com a gravação dos artefatos foi de **10,5 s**, após carregar e dividir o dataset (Python 3.14.6, SHAP 0.54.1 e scikit-learn 1.9.1). O valor base foi **19,528894 kills**. O erro máximo em relação à média das previsões na referência foi de 3,6 × 10⁻¹⁵ kill, e o erro máximo na reconstrução das 500 previsões foi de 6,0 × 10⁻¹⁴ kill, antes do arredondamento dos CSVs.
+
+As saídas em `results/metrics/` são [valores SHAP por partida](../results/metrics/regressao_linear_shap_valores.csv), [importância por feature](../results/metrics/regressao_linear_shap_features.csv) e [importância por grupo](../results/metrics/regressao_linear_shap_grupos.csv).
+
+### Resultados e comparação com os coeficientes
+
+Os grupos com maior contribuição média foram Kills por round (2,528 kills, 39,0%), Kills (1,647 kills, 25,4%) e Dano (1,018 kills, 15,7%).
+
+| Feature | Coeficiente (kills por desvio padrão) | Importância SHAP (kills) | Posição pelo módulo do coeficiente | Posição pelo SHAP |
+| --- | ---: | ---: | ---: | ---: |
+| `mediaKills_20` | −2,819 | 2,390 | 1 | 1 |
+| `killsPorRound_20` | +2,626 | 2,138 | 2 | 2 |
+| `mediaKills_hist` | +1,314 | 1,066 | 3 | 3 |
+| `mediaDano_20` | +1,005 | 0,860 | 4 | 4 |
+| `mediaDano_5` | +0,586 | 0,509 | 6 | 5 |
+| `mediaRounds_20` | +0,670 | 0,477 | 5 | 6 |
+
+As quatro primeiras features ocupam as mesmas posições nos dois rankings. Já `mediaDano_5` sobe uma posição porque, na amostra, seu desvio absoluto médio em relação à referência é maior que o de `mediaRounds_20` (0,868 contra 0,711 na escala padronizada). Com esse masker e um modelo linear, o SHAP de uma feature é o coeficiente multiplicado pelo desvio da feature em relação à sua média nas 100 partidas de referência. Por isso, a importância SHAP depende tanto do módulo do coeficiente quanto dos valores observados na amostra.
+
+Os sinais da correlação entre cada feature e sua contribuição SHAP coincidiram com os 25 sinais da coluna `coeficiente` de [`regressao_linear_coeficientes.csv`](../results/metrics/regressao_linear_coeficientes.csv). O efeito de `mediaKills_20` é negativo mesmo com correlação simples positiva com o alvo no treino (+0,353). Na validação, essa feature tem correlação de +0,941 com `killsPorRound_20` e +0,980 com `mediaDano_20`, cujos coeficientes são positivos. O coeficiente de `mediaKills_20` descreve o efeito na previsão quando as demais features ficam fixas. Essa variação isolada pode representar combinações raras de partidas, e os sinais descrevem o modelo ajustado.
+
+A agregação soma os valores SHAP por partida antes de calcular a média dos módulos. No grupo Kills, contribuições opostas nas janelas do histórico podem se cancelar. A contribuição conjunta do grupo tem magnitude média de 1,647 kill. Somadas individualmente, as importâncias de suas features chegam a 3,921 kills. As correlações entre features de grupos diferentes continuam presentes.
+
+![Beeswarm da Regressão Linear](../results/figures/regressao_linear_shap_beeswarm.png)
+
+![Importância por grupo da Regressão Linear](../results/figures/regressao_linear_shap_grupos.png)
+
+Os gráficos de dependência mostram o valor padronizado no eixo horizontal. A inclinação segue o coeficiente da feature. A cor mostra o valor de outra feature escolhida pelo SHAP e pode refletir correlação entre as entradas. A regressão é aditiva e a inclinação permanece constante.
+
+![Dependência das três features mais importantes](../results/figures/regressao_linear_shap_dependencia.png)
+
+Na amostra, a menor previsão foi de 8,12 kills (posição 22.597 na validação), e a maior foi de 28,15 kills (posição 8.302).
+
+![Partida com a menor previsão da Regressão Linear](../results/figures/regressao_linear_shap_partida_menor_previsao.png)
+
+![Partida com a maior previsão da Regressão Linear](../results/figures/regressao_linear_shap_partida_maior_previsao.png)
