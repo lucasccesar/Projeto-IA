@@ -57,6 +57,7 @@ A análise SHAP mostra quanto cada feature moveu cada previsão. Todos os modelo
 
 | Modelo | Grupos mais importantes | Código | Documentação |
 | --- | --- | --- | --- |
+| Árvore de Decisão + AG | Kills por round (58,5%), Kills (14,4%), Dano (10,4%) | `src/models/arvore_decisao_shap.py` | [Análise da Árvore de Decisão](docs/shap.md#árvore-de-decisão) |
 | HistGradientBoosting + PSO | Kills por round (54,5%), Dano (14,1%), Nível (9,7%) | `src/models/hist_gradient_boosting_shap.py` | [`docs/shap.md`](docs/shap.md) |
 
 ## Como reproduzir
@@ -69,6 +70,7 @@ python -m src.models.baseline                            # results/metrics/basel
 python -m src.models.regressao_linear                    # results/metrics/regressao_linear_*.csv
 python -m src.models.arvore_decisao                      # results/metrics/arvore_decisao_*.csv e a figura de overfitting
 python -m src.models.arvore_decisao_ag                   # results/metrics/arvore_decisao_ag_*.csv, a grade ampliada e a figura de convergência
+python -m src.models.arvore_decisao_shap                 # results/metrics/arvore_decisao_shap_*.csv e as figuras do SHAP
 python -m src.models.knn                                 # results/metrics/knn_busca.csv e knn_kills.csv
 python -m src.models.hist_gradient_boosting              # results/metrics/hist_gradient_boosting_busca.csv e _kills.csv
 python -m src.models.hist_gradient_boosting --teste      # results/metrics/hist_gradient_boosting_teste.csv
@@ -118,6 +120,7 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 │   │   ├── regressao_linear.py
 │   │   ├── arvore_decisao.py
 │   │   ├── arvore_decisao_ag.py
+│   │   ├── arvore_decisao_shap.py
 │   │   ├── knn.py
 │   │   ├── hist_gradient_boosting.py
 │   │   ├── hist_gradient_boosting_pso.py
