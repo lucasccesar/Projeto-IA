@@ -2,5 +2,6 @@ numpy
 pandas
 scikit-learn
 matplotlib
+shap==0.54.1
 jupyter
 pytest

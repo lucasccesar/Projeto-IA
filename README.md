@@ -41,32 +41,48 @@ Todos os modelos usam as 25 features de histórico do dataset final e são compa
 
 | Modelo | MAE | RMSE | R² | Código | Documentação |
 | --- | ---: | ---: | ---: | --- | --- |
+| HistGradientBoosting + PSO (`loss="absolute_error"`, `max_leaf_nodes=9`, `min_samples_leaf=293`) | 5,356 | 6,933 | 0,157 | `src/models/hist_gradient_boosting_pso.py` | [`docs/hist_gradient_boosting_pso.md`](docs/hist_gradient_boosting_pso.md) |
 | HistGradientBoosting (`loss="absolute_error"`, `max_leaf_nodes=15`, `min_samples_leaf=200`) | 5,358 | 6,937 | 0,156 | `src/models/hist_gradient_boosting.py` | [`docs/hist_gradient_boosting.md`](docs/hist_gradient_boosting.md) |
 | Regressão Linear | 5,362 | 6,925 | 0,159 | `src/models/regressao_linear.py` | [`docs/regressao_linear.md`](docs/regressao_linear.md) |
 | KNN + PSO (`K=413`, distância Manhattan) | 5,375 | 6,933 | 0,157 | `src/models/knn_pso.py` | [`docs/knn_pso.md`](docs/knn_pso.md) |
 | KNN (`K=300`, distância Manhattan) | 5,377 | 6,935 | 0,156 | `src/models/knn.py` | [`notebooks/05_knn.ipynb`](notebooks/05_knn.ipynb) |
+| Árvore de Decisão + AG (`criterion="poisson"`, `min_samples_leaf=952`, `max_features=0.8`) | 5,388 | 6,955 | 0,152 | `src/models/arvore_decisao_ag.py` | [`docs/arvore_decisao_ag.md`](docs/arvore_decisao_ag.md) |
 | Árvore de Decisão (`max_depth=6`, `min_samples_leaf=50`) | 5,393 | 6,963 | 0,150 | `src/models/arvore_decisao.py` | [`docs/arvore_decisao.md`](docs/arvore_decisao.md) |
 | Baseline: média histórica | 5,411 | 6,974 | 0,147 | `src/models/baseline.py` | seção acima |
 
 Os gráficos e a comparação completa estão em [`notebooks/06_visualizacao_metricas.ipynb`](notebooks/06_visualizacao_metricas.ipynb).
+
+## Explicabilidade (SHAP)
+
+A análise SHAP mostra quanto cada feature moveu cada previsão. Todos os modelos são explicados nas mesmas 500 partidas da validação, em relação às mesmas 100 partidas de referência do treino (semente 42), com o código compartilhado de `src/evaluation/explicabilidade.py`. Como várias features são correlacionadas, a importância também é calculada por grupo de features.
+
+| Modelo | Grupos mais importantes | Código | Documentação |
+| --- | --- | --- | --- |
+| Árvore de Decisão + AG | Kills por round (58,5%), Kills (14,4%), Dano (10,4%) | `src/models/arvore_decisao_shap.py` | [Análise da Árvore de Decisão](docs/shap.md#árvore-de-decisão) |
+| HistGradientBoosting + PSO | Kills por round (54,5%), Dano (14,1%), Nível (9,7%) | `src/models/hist_gradient_boosting_shap.py` | [`docs/shap.md`](docs/shap.md) |
 
 ## Como reproduzir
 
 Com o ambiente configurado (seção abaixo) e `tb_lobby_stats_player.csv` em `data/raw/`, execute na raiz do projeto:
 
 ```bash
-python -m src.data.dataset_final                     # gera data/processed/tb_lobby_stats_player_final.csv
-python -m src.models.baseline                        # results/metrics/baseline_kills.csv
-python -m src.models.regressao_linear                # results/metrics/regressao_linear_*.csv
-python -m src.models.arvore_decisao                  # results/metrics/arvore_decisao_*.csv e a figura de overfitting
-python -m src.models.knn                             # results/metrics/knn_busca.csv e knn_kills.csv
-python -m src.models.knn_pso                         # results/metrics/knn_pso_*.csv e a figura de convergência
-python -m src.models.hist_gradient_boosting          # results/metrics/hist_gradient_boosting_busca.csv e _kills.csv
-python -m src.models.hist_gradient_boosting --teste  # results/metrics/hist_gradient_boosting_teste.csv
-pytest                                               # testes automatizados
+python -m src.data.dataset_final                         # gera data/processed/tb_lobby_stats_player_final.csv
+python -m src.models.baseline                            # results/metrics/baseline_kills.csv
+python -m src.models.regressao_linear                    # results/metrics/regressao_linear_*.csv
+python -m src.models.arvore_decisao                      # results/metrics/arvore_decisao_*.csv e a figura de overfitting
+python -m src.models.arvore_decisao_ag                   # results/metrics/arvore_decisao_ag_*.csv, a grade ampliada e a figura de convergência
+python -m src.models.arvore_decisao_shap                 # results/metrics/arvore_decisao_shap_*.csv e as figuras do SHAP
+python -m src.models.knn                                 # results/metrics/knn_busca.csv e knn_kills.csv
+python -m src.models.knn_pso                             # results/metrics/knn_pso_*.csv e a figura de convergência
+python -m src.models.hist_gradient_boosting              # results/metrics/hist_gradient_boosting_busca.csv e _kills.csv
+python -m src.models.hist_gradient_boosting --teste      # results/metrics/hist_gradient_boosting_teste.csv
+python -m src.models.hist_gradient_boosting_pso          # results/metrics/hist_gradient_boosting_pso_historico.csv, _kills.csv e a figura de convergência
+python -m src.models.hist_gradient_boosting_pso --teste  # results/metrics/hist_gradient_boosting_pso_teste.csv
+python -m src.models.hist_gradient_boosting_shap         # results/metrics/hist_gradient_boosting_shap_*.csv e as figuras do SHAP
+pytest                                                   # testes automatizados
 ```
 
-O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) → features do histórico (`feature_historico`) → dataset final (`dataset_final`) → divisão por data (`separacao_dados`) → modelos → métricas (`evaluation`). A avaliação do KNN no conjunto de teste (`results/metrics/knn_teste.csv`), com as configurações da grid search e do PSO, é feita em `notebooks/05_knn.ipynb`; a do HistGradientBoosting (`results/metrics/hist_gradient_boosting_teste.csv`) é feita pelo comando com `--teste`, que usa a configuração já escolhida na validação.
+O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) → features do histórico (`feature_historico`) → dataset final (`dataset_final`) → divisão por data (`separacao_dados`) → modelos → métricas (`evaluation`). A avaliação do KNN no conjunto de teste (`results/metrics/knn_teste.csv`), com as configurações da grid search e do PSO, é feita em `notebooks/05_knn.ipynb`; as do HistGradientBoosting com hiperparâmetros da grid search (`results/metrics/hist_gradient_boosting_teste.csv`) e do PSO (`results/metrics/hist_gradient_boosting_pso_teste.csv`) são feitas pelos comandos com `--teste`, que usam a configuração já escolhida na validação.
 
 ## Estrutura do repositório
 
@@ -81,8 +97,11 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 │   ├── modelos_regressao.md      # seleção dos modelos
 │   ├── regressao_linear.md
 │   ├── arvore_decisao.md
+│   ├── arvore_decisao_ag.md
+│   ├── hist_gradient_boosting.md
+│   ├── hist_gradient_boosting_pso.md
 │   ├── knn_pso.md
-│   └── hist_gradient_boosting.md
+│   └── shap.md                   # análise SHAP (explicabilidade dos modelos)
 ├── notebooks/
 │   ├── 00_compreensao_dataset.ipynb
 │   ├── 01_eda_dataset.ipynb
@@ -103,10 +122,15 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 │   │   ├── baseline.py
 │   │   ├── regressao_linear.py
 │   │   ├── arvore_decisao.py
+│   │   ├── arvore_decisao_ag.py
+│   │   ├── arvore_decisao_shap.py
 │   │   ├── knn.py
 │   │   ├── knn_pso.py
-│   │   └── hist_gradient_boosting.py
+│   │   ├── hist_gradient_boosting.py
+│   │   ├── hist_gradient_boosting_pso.py
+│   │   └── hist_gradient_boosting_shap.py
 │   ├── evaluation/
+│   │   ├── explicabilidade.py    # análise SHAP compartilhada por todos os modelos
 │   │   ├── metricas.py           # MAE, RMSE e R², iguais para todos os modelos
 │   │   └── resultados.py         # gravação e exibição das tabelas de resultados
 │   └── utils/
@@ -130,7 +154,7 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 - `src/data/`: carregamento dos dados e geração do dataset final de treinamento.
 - `src/preprocessing/`: limpeza, criação das features do histórico e divisão temporal.
 - `src/models/`: baseline e modelos. Cada módulo pode ser executado com `python -m src.models.<nome>`.
-- `src/evaluation/`: métricas e gravação dos resultados, compartilhadas por todos os modelos.
+- `src/evaluation/`: métricas, gravação dos resultados e análise SHAP, compartilhadas por todos os modelos.
 - `src/utils/`: caminhos padrão e funções auxiliares compartilhadas pelo projeto.
 - `tests/`: testes automatizados do código produzido pela equipe.
 - `results/figures/`: figuras e gráficos gerados pelos experimentos (os PNG são versionados).
@@ -149,7 +173,7 @@ Os notebooks devem apoiar a exploração e a comunicação dos experimentos. Col
 
 ## Configuração do ambiente
 
-É recomendado utilizar Python 3.10 ou uma versão mais recente compatível com as dependências do projeto.
+É necessário Python 3.12 ou mais recente: o `shap==0.54.1`, usado na análise de explicabilidade, não instala em versões anteriores.
 
 1. Clone o repositório e acesse sua pasta:
 

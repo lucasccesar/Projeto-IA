@@ -1,0 +1,4 @@
+busca,avaliacoes,treinos,tempo_segundos,criterion,max_depth,min_samples_leaf,min_samples_split,max_features,MAE,RMSE,R2
+grade_original,40,40,80.844883,squared_error,6,50,2,1.000000,5.393073,6.962905,0.149655
+grade_ampliada,162,162,194.901744,poisson,8,1000,2,0.670000,5.389066,6.957825,0.150896
+ag,110,71,95.011860,poisson,20,952,508,0.800545,5.387562,6.955109,0.151558
