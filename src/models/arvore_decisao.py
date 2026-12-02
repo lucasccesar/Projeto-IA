@@ -32,10 +32,25 @@ GRADE = {
 }
 
 
-def criar_modelo(max_depth: int | None = None, min_samples_leaf: int = 1) -> DecisionTreeRegressor:
-    """Árvore de regressão com semente fixa, para que os resultados sejam reproduzíveis."""
+def criar_modelo(
+    max_depth: int | None = None,
+    min_samples_leaf: int = 1,
+    criterion: str = "squared_error",
+    min_samples_split: int = 2,
+    max_features: float | None = None,
+) -> DecisionTreeRegressor:
+    """Árvore de regressão com semente fixa, para que os resultados sejam reproduzíveis.
+
+    Os padrões de `criterion`, `min_samples_split` e `max_features` são os do
+    scikit-learn, usados pela grade original; a busca com AG também varia esses três.
+    """
     return DecisionTreeRegressor(
-        max_depth=max_depth, min_samples_leaf=min_samples_leaf, random_state=SEMENTE
+        criterion=criterion,
+        max_depth=max_depth,
+        min_samples_split=min_samples_split,
+        min_samples_leaf=min_samples_leaf,
+        max_features=max_features,
+        random_state=SEMENTE,
     )
 
 

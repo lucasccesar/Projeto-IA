@@ -152,7 +152,65 @@ Na partida de menor previsão, o jogador tinha 0,54 kill por round no histórico
 - **Explicação do modelo, não da realidade.** Os valores mostram como o HGB usa as features, não o efeito causal delas nas kills.
 - **Versões das bibliotecas.** Os números foram gerados com o shap 0.54.1 e o scikit-learn 1.9.1. Com outra versão do scikit-learn, o modelo e os valores podem mudar um pouco.
 
-## 6. Regressão Linear
+## 6. Como aplicar a outro modelo
+
+Para outro modelo, use `src/models/hist_gradient_boosting_shap.py` como referência. Depois de treinar o modelo e definir seu prefixo, chame as funções compartilhadas:
+
+```python
+analise = analisar_modelo(modelo.predict, treino, validacao)
+salvar_graficos(analise, PASTA_FIGURAS, MODELO)
+```
+
+As amostras, a verificação e o formato dos CSVs e dos gráficos ficam iguais para todos os modelos. O tempo depende do custo de previsão do modelo: cada análise faz 500 × 510 previsões sobre 100 partidas (25,5 milhões de linhas), o que deve ser bem mais lento no KNN.
+
+## Árvore de Decisão
+
+### Seleção da configuração e reprodução
+
+A análise da #49 lê o menor MAE de validação da grade original (`arvore_decisao_kills.csv`), da grade ampliada (`arvore_decisao_grade_ampliada.csv`) e do algoritmo genético (`arvore_decisao_ag_kills.csv`). Nesta execução, a grade original teve MAE de 5,393073 e a ampliada, 5,389066. O algoritmo genético venceu com **5,387562**, usando `criterion="poisson"`, `max_depth=20`, `min_samples_leaf=952`, `min_samples_split=508` e `max_features=0.800545`.
+
+A árvore escolhida é treinada nas 120.941 partidas do treino. A explicação usa o mesmo sorteio da análise do HGB, com as mesmas 500 partidas da validação e as mesmas 100 partidas de referência do treino. O conjunto de teste fica fora dessa análise.
+
+Com o ambiente e o CSV original descritos na seção 1 e os três CSVs de busca em `results/metrics/`, execute na raiz do projeto:
+
+```bash
+python -m src.data.dataset_final
+python -m src.models.arvore_decisao_shap
+```
+
+Nesta execução, após carregar e dividir o dataset, o treino e a análise levaram **14,3 s** e o tempo com a gravação dos artefatos foi de **17,2 s** (Python 3.14.6, SHAP 0.54.1 e scikit-learn 1.9.1). O valor base foi **19,595127 kills**. O maior erro na comparação com a média das previsões de referência foi de 1,1 × 10⁻¹⁴ kill, e na reconstrução das 500 previsões foi de 5,3 × 10⁻¹⁴ kill, antes do arredondamento dos CSVs.
+
+### Resultados e comparação dos rankings
+
+Os grupos com maior importância SHAP foram Kills por round (58,5%), Kills (14,4%) e Dano (10,4%).
+
+| Feature | SHAP médio absoluto (kills) | Importância da árvore | Posição SHAP | Posição na árvore |
+| --- | ---: | ---: | ---: | ---: |
+| `killsPorRound_hist` | 1,333 | 69,55% | 1 | 1 |
+| `mediaKills_hist` | 0,281 | 15,19% | 2 | 2 |
+| `killsPorRound_20` | 0,245 | 5,28% | 3 | 3 |
+| `nivelAnterior` | 0,213 | 1,10% | 4 | 7 |
+| `mediaKills_20` | 0,129 | 3,46% | 7 | 4 |
+
+A importância da árvore mede a redução ponderada de impureza nos nós durante o treino. Para a configuração vencedora, o critério de divisão é Poisson. O SHAP mede quanto cada feature desloca as previsões da amostra de validação em relação à referência. Por isso, `nivelAnterior` tem efeito médio maior na amostra do que sua posição pela redução de impureza sugere, enquanto `mediaKills_20` tem a ordem inversa. As duas primeiras features têm correlação de +0,960 na validação e carregam informação em comum sobre o desempenho do jogador. A escolha de uma delas para uma divisão afeta a redução de impureza atribuída à outra, e o masker independente pode combinar valores raros dessas features ao calcular SHAP.
+
+A correlação entre o valor da feature e a sua contribuição SHAP foi positiva para `killsPorRound_hist` (+0,959) e negativa para `taxaVitorias_20` (−0,575). Esses valores resumem a direção predominante na amostra. As importâncias da árvore são magnitudes, pois somam reduções de impureza.
+
+Os [valores por partida](../results/metrics/arvore_decisao_shap_valores.csv), a [importância por feature](../results/metrics/arvore_decisao_shap_features.csv) e a [importância por grupo](../results/metrics/arvore_decisao_shap_grupos.csv) seguem o formato da #47. O [CSV de comparação](../results/metrics/arvore_decisao_shap_comparacao.csv) reúne os rankings das 25 features e calcula a importância da mesma árvore treinada para o SHAP. `arvore_decisao_importancias.csv` permanece com os resultados da grade original.
+
+![Beeswarm da Árvore de Decisão](../results/figures/arvore_decisao_shap_beeswarm.png)
+
+![Importância por grupo da Árvore de Decisão](../results/figures/arvore_decisao_shap_grupos.png)
+
+![Dependência das três features mais importantes da Árvore de Decisão](../results/figures/arvore_decisao_shap_dependencia.png)
+
+A menor previsão da amostra foi de 10,59 kills (posição 3.565 na validação), e a maior foi de 26,95 kills (posição 2.436).
+
+![Partida com a menor previsão da Árvore de Decisão](../results/figures/arvore_decisao_shap_partida_menor_previsao.png)
+
+![Partida com a maior previsão da Árvore de Decisão](../results/figures/arvore_decisao_shap_partida_maior_previsao.png)
+
+## Regressão Linear
 
 ### Método e reprodução
 
@@ -201,14 +259,3 @@ Na amostra, a menor previsão foi de 8,12 kills (posição 22.597 na validação
 ![Partida com a menor previsão da Regressão Linear](../results/figures/regressao_linear_shap_partida_menor_previsao.png)
 
 ![Partida com a maior previsão da Regressão Linear](../results/figures/regressao_linear_shap_partida_maior_previsao.png)
-
-## 7. Como aplicar a outro modelo
-
-Para a #49 e a #50, use `src/models/hist_gradient_boosting_shap.py` como referência para treinar o modelo, escolher o prefixo `MODELO` e chamar as mesmas funções:
-
-```python
-analise = analisar_modelo(modelo.predict, treino, validacao)
-salvar_graficos(analise, PASTA_FIGURAS, MODELO)
-```
-
-As amostras, a verificação e o formato dos CSVs e dos gráficos ficam iguais para todos os modelos. O tempo depende do custo de previsão do modelo: cada análise faz 500 × 510 previsões sobre 100 partidas (25,5 milhões de linhas), o que deve ser bem mais lento no KNN.

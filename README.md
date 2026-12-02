@@ -45,6 +45,7 @@ Todos os modelos usam as 25 features de histórico do dataset final e são compa
 | HistGradientBoosting (`loss="absolute_error"`, `max_leaf_nodes=15`, `min_samples_leaf=200`) | 5,358 | 6,937 | 0,156 | `src/models/hist_gradient_boosting.py` | [`docs/hist_gradient_boosting.md`](docs/hist_gradient_boosting.md) |
 | Regressão Linear | 5,362 | 6,925 | 0,159 | `src/models/regressao_linear.py` | [`docs/regressao_linear.md`](docs/regressao_linear.md) |
 | KNN (`K=300`, distância Manhattan) | 5,377 | 6,935 | 0,156 | `src/models/knn.py` | [`notebooks/05_knn.ipynb`](notebooks/05_knn.ipynb) |
+| Árvore de Decisão + AG (`criterion="poisson"`, `min_samples_leaf=952`, `max_features=0.8`) | 5,388 | 6,955 | 0,152 | `src/models/arvore_decisao_ag.py` | [`docs/arvore_decisao_ag.md`](docs/arvore_decisao_ag.md) |
 | Árvore de Decisão (`max_depth=6`, `min_samples_leaf=50`) | 5,393 | 6,963 | 0,150 | `src/models/arvore_decisao.py` | [`docs/arvore_decisao.md`](docs/arvore_decisao.md) |
 | Baseline: média histórica | 5,411 | 6,974 | 0,147 | `src/models/baseline.py` | seção acima |
 
@@ -56,8 +57,9 @@ A análise SHAP mostra quanto cada feature moveu cada previsão. Todos os modelo
 
 | Modelo | Grupos mais importantes | Código | Documentação |
 | --- | --- | --- | --- |
+| Árvore de Decisão + AG | Kills por round (58,5%), Kills (14,4%), Dano (10,4%) | `src/models/arvore_decisao_shap.py` | [Análise da Árvore de Decisão](docs/shap.md#árvore-de-decisão) |
 | HistGradientBoosting + PSO | Kills por round (54,5%), Dano (14,1%), Nível (9,7%) | `src/models/hist_gradient_boosting_shap.py` | [`docs/shap.md`](docs/shap.md) |
-| Regressão Linear | Kills por round (39,0%), Kills (25,4%), Dano (15,7%) | `src/models/regressao_linear_shap.py` | [Resultados e comparação com os coeficientes](docs/shap.md#6-regressão-linear) |
+| Regressão Linear | Kills por round (39,0%), Kills (25,4%), Dano (15,7%) | `src/models/regressao_linear_shap.py` | [Resultados e comparação com os coeficientes](docs/shap.md#regressão-linear) |
 
 ## Como reproduzir
 
@@ -68,6 +70,8 @@ python -m src.data.dataset_final                         # gera data/processed/t
 python -m src.models.baseline                            # results/metrics/baseline_kills.csv
 python -m src.models.regressao_linear                    # results/metrics/regressao_linear_*.csv
 python -m src.models.arvore_decisao                      # results/metrics/arvore_decisao_*.csv e a figura de overfitting
+python -m src.models.arvore_decisao_ag                   # results/metrics/arvore_decisao_ag_*.csv, a grade ampliada e a figura de convergência
+python -m src.models.arvore_decisao_shap                 # results/metrics/arvore_decisao_shap_*.csv e as figuras do SHAP
 python -m src.models.knn                                 # results/metrics/knn_busca.csv e knn_kills.csv
 python -m src.models.hist_gradient_boosting              # results/metrics/hist_gradient_boosting_busca.csv e _kills.csv
 python -m src.models.hist_gradient_boosting --teste      # results/metrics/hist_gradient_boosting_teste.csv
@@ -93,6 +97,7 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 │   ├── modelos_regressao.md      # seleção dos modelos
 │   ├── regressao_linear.md
 │   ├── arvore_decisao.md
+│   ├── arvore_decisao_ag.md
 │   ├── hist_gradient_boosting.md
 │   ├── hist_gradient_boosting_pso.md
 │   └── shap.md                   # análise SHAP (explicabilidade dos modelos)
@@ -116,6 +121,8 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 │   │   ├── baseline.py
 │   │   ├── regressao_linear.py
 │   │   ├── arvore_decisao.py
+│   │   ├── arvore_decisao_ag.py
+│   │   ├── arvore_decisao_shap.py
 │   │   ├── knn.py
 │   │   ├── hist_gradient_boosting.py
 │   │   ├── hist_gradient_boosting_pso.py
