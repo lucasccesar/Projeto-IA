@@ -1,0 +1,2 @@
+conjunto,modelo,k,distancia,partidas,MAE,RMSE,R2
+validacao,knn_pso,413,manhattan,25916,5.374981,6.933366,0.156855

@@ -1,3 +1,4 @@
 conjunto,modelo,k,distancia,partidas,MAE,RMSE,R2
 teste,baseline_media,,,25916,5.412317,7.030461,0.128914
 teste,knn,300,manhattan,25916,5.369530,6.973711,0.142920
+teste,knn_pso,413,manhattan,25916,5.368474,6.971498,0.143464
