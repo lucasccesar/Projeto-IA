@@ -259,3 +259,20 @@ Na amostra, a menor previsão foi de 8,12 kills (posição 22.597 na validação
 ![Partida com a menor previsão da Regressão Linear](../results/figures/regressao_linear_shap_partida_menor_previsao.png)
 
 ![Partida com a maior previsão da Regressão Linear](../results/figures/regressao_linear_shap_partida_maior_previsao.png)
+
+## KNN
+
+A análise seleciona o menor MAE de validação entre `knn_kills.csv` e `knn_pso_kills.csv`. O PSO venceu com **MAE de 5,374981**, usando 413 vizinhos e distância Manhattan. A busca em grade obteve 5,377264 com 300 vizinhos e a mesma distância.
+
+O `StandardScaler` e o KNN com pesos uniformes são ajustados nas 120.941 partidas do treino. A análise usa as mesmas 500 partidas da validação e 100 de referência da #47, sorteadas com semente 42. O conjunto de teste fica fora da análise.
+
+Com o CSV bruto em `data/raw/` e os resultados das buscas em `results/metrics/`, execute na raiz do projeto:
+
+```bash
+python -m src.data.dataset_final
+python -m src.models.knn_shap
+```
+
+A execução calcula o SHAP duas vezes sobre o mesmo modelo e as mesmas partidas. Os CSVs e gráficos usam a semente 42 do explicador. A semente 43 muda apenas as permutações e permite medir quanto variam as contribuições e as importâncias. O valor base e a reconstrução das previsões são verificados nas duas execuções.
+
+O custo do KNN cresce com o número de consultas de vizinhos. Cada partida explicada pode exigir até 510 avaliações sobre 100 linhas de referência. Cada consulta compara a entrada com as partidas do treino para localizar os 413 vizinhos mais próximos.
