@@ -130,6 +130,8 @@ def calcular_valores_shap(
     amostras: AmostrasSHAP,
     n_permutacoes: int = N_PERMUTACOES,
     semente: int = SEMENTE,
+    *,
+    mostrar_progresso: bool = False,
 ) -> shap.Explanation:
     """Valores SHAP das partidas explicadas com o `PermutationExplainer`.
 
@@ -146,7 +148,8 @@ def calcular_valores_shap(
     explainer = shap.PermutationExplainer(prever, masker, seed=semente)
     n_features = amostras.explicadas.shape[1]
     return explainer(
-        amostras.explicadas, max_evals=n_permutacoes * (2 * n_features + 1), silent=True
+        amostras.explicadas, max_evals=n_permutacoes * (2 * n_features + 1),
+        silent=not mostrar_progresso,
     )
 
 
@@ -248,10 +251,16 @@ def analisar_modelo(
 
 
 def analisar_amostras(
-    prever: Callable[[pd.DataFrame], np.ndarray], amostras: AmostrasSHAP
+    prever: Callable[[pd.DataFrame], np.ndarray],
+    amostras: AmostrasSHAP,
+    *,
+    semente: int = SEMENTE,
+    mostrar_progresso: bool = False,
 ) -> AnaliseSHAP:
     """Explica amostras prontas para o modelo, inclusive se já foram padronizadas."""
-    explicacao = calcular_valores_shap(prever, amostras)
+    explicacao = calcular_valores_shap(
+        prever, amostras, semente=semente, mostrar_progresso=mostrar_progresso
+    )
     previsoes = np.asarray(prever(amostras.explicadas), dtype=float)
     verificacao = verificar_valores_shap(
         explicacao.values, explicacao.base_values, previsoes, prever(amostras.referencia)
