@@ -11,14 +11,17 @@ Foi implementado um `DecisionTreeRegressor` (scikit-learn) para prever `qtKill` 
 - **Dados:** dataset final (`data/processed/tb_lobby_stats_player_final.csv`, 172.773 linhas), dividido com `dividir_por_tempo`:
   - treino: 120.941 linhas;
   - validação: 25.916 linhas.
-- **Conjunto de teste:** não foi usado. Ele fica reservado para a avaliação final, depois que todos os modelos forem comparados.
+- **Conjunto de teste:** não foi usado no treino nem na escolha da configuração. Depois da escolha na validação, a configuração foi avaliada uma única vez no teste (seção 4).
 
 Para reproduzir, com o CSV original em `data/raw/`:
 
 ```bash
 python -m src.data.dataset_final
 python -m src.models.arvore_decisao
+python -m src.models.arvore_decisao --teste
 ```
+
+O `--teste` não refaz a busca: lê a configuração de `arvore_decisao_kills.csv`, treina a árvore só no treino e grava `results/metrics/arvore_decisao_teste.csv`, com o modelo e a baseline `baseline_media` nas mesmas partidas de teste, no mesmo formato de `hist_gradient_boosting_teste.csv`.
 
 ## 2. Hiperparâmetros testados
 
@@ -67,15 +70,23 @@ A tabela completa está em `results/metrics/arvore_decisao_busca.csv`.
 | `mediaKills_20` | 0,029 |
 | Demais 21 features | 0,063 no total |
 
-## 4. Análise
+## 4. Avaliação no conjunto de teste
+
+A configuração escolhida na validação (`max_depth=6`, `min_samples_leaf=50`) foi treinada só no treino (120.941 partidas) e avaliada uma única vez nas 25.916 partidas de teste. Nenhuma decisão foi tomada a partir destes números.
+
+| Modelo | MAE validação | MAE teste | RMSE teste | R² teste |
+|---|---:|---:|---:|---:|
+| Baseline: média histórica de kills | 5,411 | 5,412 | 7,030 | 0,129 |
+| **Árvore de Decisão** (`max_depth=6`, `min_samples_leaf=50`) | **5,393** | **5,399** | **7,009** | **0,134** |
+
+- O MAE no teste (5,399) ficou próximo do da validação (5,393).
+- No teste, a árvore erra 0,014 kill a menos que a baseline (0,3%), a mesma ordem de grandeza do ganho na validação (0,018 kill). Entre os modelos avaliados no teste, só a baseline teve MAE maior. A comparação completa está no README.
+
+Os resultados estão em `results/metrics/arvore_decisao_teste.csv`.
+
+## 5. Análise
 
 - **O overfitting é muito forte sem limites.** A árvore sem `max_depth` e com `min_samples_leaf=1` acerta o treino perfeitamente (MAE 0,000), mas erra 8,3 kills em média na validação, 54% a mais que o baseline. Ela decorou as partidas do treino em vez de aprender um padrão. O gráfico mostra isso: com `min_samples_leaf=1`, o erro no treino cai a cada nível, enquanto o da validação atinge o mínimo em `max_depth=4` (5,407) e sobe a partir daí.
 - **Limitar o tamanho da árvore resolve o problema.** Com `max_depth` 4 ou 6 (qualquer `min_samples_leaf`), ou `max_depth=8` com folhas de pelo menos 50 partidas, o MAE na validação fica entre 5,39 e 5,42. Um `min_samples_leaf` alto funciona sozinho: com 1000 partidas por folha, o MAE fica entre 5,395 e 5,407 para qualquer `max_depth` a partir de 4, e sem limite de profundidade a árvore para em 11 níveis, com MAE 5,396.
 - **O ganho sobre o baseline é muito pequeno.** A melhor árvore erra 0,018 kill a menos que a média histórica (cerca de 0,3%), e o R² sobe só de 0,147 para 0,150. Na prática, a árvore aprende quase a mesma coisa que o baseline. As duas features mais usadas são kills por round e média de kills do histórico completo, que somam 87% da importância.
 - **Interpretação:** com as features de histórico atuais, a quantidade de kills da próxima partida é difícil de prever além da média do jogador. Uma árvore isolada não encontrou padrões não lineares relevantes nos dados.
-
-## 5. Próximos passos
-
-- Usar a árvore (`max_depth=6`, `min_samples_leaf=50`) como referência para a **Random Forest** e o **Gradient Boosting**. Esses modelos combinam muitas árvores e reduzem a instabilidade de uma árvore isolada.
-- Se esses modelos também ficarem perto do baseline, avaliar novas features. Exemplos: mapa da próxima partida e nível dos adversários, desde que sejam conhecidos antes da partida.
-- A avaliação no conjunto de teste será feita só no final, com o modelo escolhido.

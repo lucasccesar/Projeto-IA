@@ -2,6 +2,8 @@
 
 > Issue #9 — Selecionar modelos de regressão para os experimentos
 > Responsável: @LeticiaOMF
+>
+> Atualizado na Issue #39 para registrar os modelos que o projeto de fato implementou e avaliou.
 
 ## 1. Contexto do problema
 
@@ -16,118 +18,128 @@ Características dos dados que influenciaram a escolha dos modelos:
 | Features muito correlacionadas entre si (médias de kills em 5/20/histórico, dano, headshots) | Modelos lineares simples sofrem com multicolinearidade; regularização ajuda. |
 | Dataset final sem valores vazios | As features de histórico só ficam vazias nas primeiras partidas de cada jogador, que são removidas pelo filtro de 5 partidas anteriores. Os poucos registros incompletos que sobram são removidos na limpeza (PR #23). Por isso, nenhum modelo precisa de imputação. |
 | Relação fraca entre histórico e próxima partida (correlação ≈ 0,37 com a média de kills) | O ganho sobre uma referência simples tende a ser pequeno — por isso é obrigatório ter baselines. |
-| O projeto já usa `scikit-learn` | Todos os modelos escolhidos estão disponíveis na biblioteca, sem dependências novas. |
+| O projeto já usa `scikit-learn` | Todos os modelos usados estão disponíveis na biblioteca, sem dependências novas. |
 
-## 2. Modelos pesquisados
+## 2. Seleção inicial e modelos usados
 
-| Modelo | Tipo | Decisão |
-|---|---|---|
-| Baseline: média do histórico do jogador | Referência | Selecionado |
-| Regressão Linear / Ridge | Linear | Selecionado |
-| Regressão de Poisson | Linear generalizado (contagem) | Selecionado |
-| Random Forest | Ensemble de árvores (bagging) | Selecionado |
-| Gradient Boosting (`HistGradientBoostingRegressor`) | Ensemble de árvores (boosting) | Selecionado |
-| Lasso / ElasticNet | Linear regularizado | Variação opcional do Ridge |
-| Árvore de Decisão isolada | Árvore | Coberta pela Random Forest |
-| KNN Regressor | Baseado em instâncias | Descartado |
-| SVR (Support Vector Regression) | Kernel | Descartado |
-| Rede Neural (MLP) | Rede neural | Descartado nesta etapa |
+A tabela compara a decisão da Issue #9 com o que o projeto implementou. Árvore de Decisão e KNN, que a seleção inicial deixava de fora, foram implementados nas Issues #18 e #16. Regressão de Poisson e Random Forest, que tinham sido selecionadas, não foram implementadas.
 
-## 3. Modelos selecionados
+| Modelo | Tipo | Seleção inicial (Issue #9) | Situação final |
+|---|---|---|---|
+| Baseline: média do histórico do jogador | Referência | Selecionado | **Usado** (#4) |
+| Regressão Linear / Ridge | Linear | Selecionado | **Usado** (#15); o Ridge foi testado e não melhorou a validação |
+| Árvore de Decisão | Árvore | Coberta pela Random Forest | **Usado** (#18), com hiperparâmetros também buscados por AG (#46) |
+| KNN Regressor | Baseado em instâncias | Descartado | **Usado** (#16), com hiperparâmetros também buscados por PSO (#44) |
+| Gradient Boosting (`HistGradientBoostingRegressor`) | Ensemble de árvores (boosting) | Selecionado | **Usado** (#34), com hiperparâmetros também buscados por PSO (#42) |
+| Regressão de Poisson | Linear generalizado (contagem) | Selecionado | Não implementado |
+| Random Forest | Ensemble de árvores (bagging) | Selecionado | Não implementado |
+| Lasso / ElasticNet | Linear regularizado | Variação opcional do Ridge | Não implementado |
+| SVR (Support Vector Regression) | Kernel | Descartado | Não usado |
+| Rede Neural (MLP) | Rede neural | Descartado nesta etapa | Não usado |
+
+## 3. Modelos usados
+
+Todos os modelos usam as 25 features do histórico, são treinados só no treino e têm a configuração escolhida pelo menor MAE na validação. O teste foi usado uma única vez, depois das escolhas. As métricas de cada modelo estão na seção 5.
 
 ### 3.1 Baseline — média de kills do jogador
 
 **Como funciona:** não aprende nada; a previsão é simplesmente a média de kills do jogador nas partidas anteriores. Foi implementado em `src/models/baseline.py` (Issue #4, PR #25), que também testa a média das últimas 20 partidas, o mínimo e o máximo.
 
-**Por que será testado:** serve de régua. No conjunto de validação, a média do histórico completo teve MAE ≈ 5,41 e a média das últimas 20 partidas, MAE ≈ 5,46 (`results/metrics/baseline_kills.csv`). Qualquer modelo de ML só faz sentido se superar esses valores nos mesmos conjuntos.
+**Papel no projeto:** serve de régua. A média do histórico completo teve o menor erro entre as regras e é a baseline principal. Todo modelo é comparado com ela nas mesmas partidas.
 
-### 3.2 Regressão Linear com regularização (Ridge)
+### 3.2 Regressão Linear (e Ridge)
 
-**Como funciona:** ajusta uma reta (hiperplano) `kills = b0 + b1·x1 + b2·x2 + ...`, escolhendo os pesos que minimizam o erro quadrático. O Ridge adiciona uma penalidade que impede os pesos de ficarem muito grandes, o que estabiliza o modelo quando as variáveis são correlacionadas.
+**Como funciona:** ajusta um hiperplano `kills = b0 + b1·x1 + b2·x2 + ...`, escolhendo os pesos que minimizam o erro quadrático. O Ridge adiciona uma penalidade que impede os pesos de ficarem muito grandes, o que estabiliza o modelo quando as variáveis são correlacionadas.
 
-**Por que será testado:**
+**Por que foi testada:**
 - É o modelo mais simples e interpretável: os coeficientes mostram quanto cada feature pesa na previsão.
-- As features do projeto são fortemente correlacionadas (médias em várias janelas, dano × kills), e o Ridge lida melhor com isso que a regressão linear pura.
 - A relação entre média histórica e kills futuras parece aproximadamente linear, então pode ter desempenho competitivo.
 
-**Cuidados:** exige padronizar as features (`StandardScaler`) dentro de um `Pipeline`, ajustando o scaler só com o treino.
+**Como foi implementada:** `Pipeline` com `StandardScaler` e `LinearRegression`, com o scaler ajustado só no treino (`src/models/regressao_linear.py`). O Ridge foi testado com `alpha` de 0,01 a 10.000 e não melhorou a validação. Detalhes em `docs/regressao_linear.md`.
 
-### 3.3 Regressão de Poisson
+### 3.3 Árvore de Decisão
 
-**Como funciona:** é um modelo linear generalizado feito para variáveis de **contagem**. Em vez de prever kills diretamente como uma reta, modela o logaritmo da média esperada de kills, o que garante previsões sempre positivas e assume que a variância cresce junto com a média.
+**Como funciona:** divide as partidas por uma sequência de perguntas sobre as features (por exemplo, "kills por round no histórico > x?") e prevê a média das kills das partidas de treino em cada folha.
 
-**Por que será testado:**
-- `qtKill` é uma contagem (inteiro ≥ 0), exatamente o tipo de alvo para o qual o modelo foi criado.
-- Permite comparar se tratar o alvo como contagem traz ganho em relação à regressão linear comum.
-- Continua interpretável (coeficientes indicam efeito multiplicativo).
+**Como foi implementada:** `DecisionTreeRegressor` com `random_state=42` (`src/models/arvore_decisao.py`). Sem limites, a árvore decorou o treino (MAE 0,000 no treino e 8,324 na validação). Por isso, a grid search variou `max_depth` e `min_samples_leaf` (40 combinações). O AG (`src/models/arvore_decisao_ag.py`) buscou 5 hiperparâmetros: `criterion`, `max_depth`, `min_samples_leaf`, `min_samples_split` e `max_features`. A melhor configuração do AG usa `criterion="poisson"`, próprio para contagens. Detalhes em `docs/arvore_decisao.md` e `docs/arvore_decisao_ag.md`.
 
-**Cuidados:** mesma padronização do Ridge. A variância das kills (~56) é maior que a média (~19), então o ajuste pode não ser perfeito — isso faz parte do que queremos verificar.
+### 3.4 KNN Regressor
 
-### 3.4 Random Forest
+**Como funciona:** prevê as kills de uma partida como a média das kills das K partidas do treino com o histórico mais parecido.
 
-**Como funciona:** treina muitas árvores de decisão, cada uma com uma amostra aleatória dos dados e das features, e faz a média das previsões. A combinação de várias árvores reduz o sobreajuste de uma árvore isolada.
-
-**Por que será testado:**
-- Captura relações **não lineares** e interações entre features (ex.: jogadores com muitas partidas e alta taxa de vitória) sem precisar criá-las manualmente.
-- Não precisa de padronização e é robusto a outliers (ex.: partidas com 84 rounds ou dano extremo).
-- Fornece importância das features, útil para discutir quais informações do histórico mais ajudam.
-
-**Cuidados:** com cerca de 121 mil linhas de treino pode ser lento e consumir memória; limitar `n_estimators`, `max_depth` e usar `n_jobs=-1`.
+**Como foi implementado:** `Pipeline` com `StandardScaler` e `KNeighborsRegressor` com pesos uniformes (`src/models/knn.py`). A padronização trata a sensibilidade à escala apontada na seleção inicial. A grid search testou 13 valores de K (3 a 300) com as distâncias euclidiana, Manhattan e Chebyshev. Para cada distância, os vizinhos da validação são buscados uma única vez com o maior K, o que torna a busca rápida. O PSO (`src/models/knn_pso.py`) buscou qualquer K inteiro de 1 a 600. O custo apareceu na análise SHAP, que exige muitas previsões: a do KNN levou cerca de 410 minutos com duas sementes (`docs/shap.md`). Detalhes em `notebooks/05_knn.ipynb` e `docs/knn_pso.md`.
 
 ### 3.5 Gradient Boosting (`HistGradientBoostingRegressor`)
 
-**Como funciona:** também usa árvores, mas de forma **sequencial**: cada nova árvore é treinada para corrigir os erros das anteriores. A versão `Hist` agrupa os valores das features em faixas (histogramas), o que a torna muito rápida em bases grandes.
+**Como funciona:** usa árvores de forma **sequencial**: cada nova árvore é treinada para corrigir os erros das anteriores. A versão `Hist` agrupa os valores das features em faixas (histogramas), o que a torna rápida em bases grandes.
 
-**Por que será testado:**
+**Por que foi testado:**
 - Costuma ser o modelo de melhor desempenho em dados tabulares como os nossos.
-- É rápido o suficiente para o tamanho do dataset (172.773 linhas) e permite `loss="poisson"`, então pode ser testado também como modelo de contagem.
-- Não precisa de padronização. Também aceita valores vazios, mas isso pouco importa aqui, porque o dataset final não tem vazios.
+- É rápido o suficiente para o tamanho do dataset e não precisa de padronização.
 
-**Cuidados:** tem mais hiperparâmetros (`learning_rate`, `max_iter`, `max_leaf_nodes`); usar `early_stopping` e validação para evitar sobreajuste.
+**Como foi implementado:** `src/models/hist_gradient_boosting.py`, com grid search de 32 configurações para cada loss (`squared_error` e `absolute_error`). A seleção inicial sugeria usar `early_stopping`, mas ele foi **desligado**: o scikit-learn separa uma parte aleatória do treino para decidir quando parar, o que quebraria a ordem temporal. O número de iterações (`max_iter`) entrou na busca. A loss `poisson` não foi testada. O PSO (`src/models/hist_gradient_boosting_pso.py`) buscou os hiperparâmetros num espaço contínuo. Detalhes em `docs/hist_gradient_boosting.md` e `docs/hist_gradient_boosting_pso.md`.
 
-## 4. Modelos descartados (e por quê)
+## 4. Modelos não usados
 
-- **Árvore de Decisão isolada:** fácil de entender, mas tende a sobreajustar; a Random Forest e o Gradient Boosting já são versões melhoradas dela.
-- **KNN Regressor:** precisa calcular distâncias até muitas amostras para cada previsão, o que fica lento com as 172.773 linhas do dataset, e é sensível à escala das features.
+- **Regressão de Poisson:** foi selecionada por ser própria para contagens, mas não foi implementada. Tratar o alvo como contagem só aparece no critério `poisson` da Árvore de Decisão, escolhido pelo AG. A loss `poisson` do HistGradientBoosting não foi testada.
+- **Random Forest:** foi selecionada para capturar relações não lineares com menos sobreajuste que uma árvore isolada, mas não foi implementada.
+- **Lasso / ElasticNet:** eram uma variação opcional do Ridge e não foram testados. O próprio Ridge não melhorou a Regressão Linear.
 - **SVR:** o custo de treinamento cresce muito com o número de amostras (aproximadamente quadrático ou pior), tornando-o inviável para as 120.941 linhas de treino.
-- **Rede Neural (MLP):** exige mais ajuste e é menos interpretável; em dados tabulares desse porte, raramente supera o Gradient Boosting. Pode ser revisitada se sobrar tempo.
-- **Lasso / ElasticNet:** não serão um experimento separado, mas podem ser testados como variação do Ridge para ver se zerar alguns coeficientes ajuda.
+- **Rede Neural (MLP):** exige mais ajuste e é menos interpretável; em dados tabulares desse porte, raramente supera o Gradient Boosting.
 
-## 5. Como os modelos serão comparados
+## 5. Como os modelos foram comparados
 
-Para que os experimentos sejam comparáveis entre si, todos devem seguir o mesmo protocolo:
+Todos os experimentos seguiram o mesmo protocolo:
 
-1. **Divisão temporal dos dados:** usar a separação já feita no PR #22 (`dividir_por_tempo`, em `src/preprocessing/separacao_dados.py`), que ordena o dataset final por `dtCreatedAt` e divide em:
+1. **Divisão temporal dos dados:** a separação do PR #22 (`dividir_por_tempo`, em `src/preprocessing/separacao_dados.py`) ordena o dataset final por `dtCreatedAt` e divide em:
 
    | Conjunto | Proporção | Linhas | Uso |
    |---|---:|---:|---|
    | Treino | 70% | 120.941 | Treinar os modelos |
    | Validação | 15% | 25.916 | Comparar modelos e ajustar hiperparâmetros |
-   | Teste | 15% | 25.916 | Avaliação final, usado só uma vez no fim |
+   | Teste | 15% | 25.916 | Avaliação final, usado uma única vez depois das escolhas |
 
-   O teste não deve ser usado para escolher modelos nem hiperparâmetros; caso contrário, o resultado final fica otimista. Divisão aleatória também não deve ser usada, porque misturaria passado e futuro do mesmo jogador.
+   O teste não foi usado para escolher modelos nem hiperparâmetros. Divisão aleatória também não foi usada, porque misturaria passado e futuro do mesmo jogador.
 2. **Mesmo dataset final** (`carregar_dataset_final`, PR #26), com as mesmas features e o filtro de no mínimo 5 partidas anteriores.
-3. **Métricas** (a confirmar na Issue #8):
+3. **Métricas** (Issue #8), calculadas por `calcular_metricas` em `src/evaluation/metricas.py`:
    - **MAE** (principal): erro médio em kills, fácil de interpretar (“o modelo erra em média X kills”).
    - **RMSE:** penaliza mais os erros grandes.
    - **R²:** proporção da variação das kills explicada pelo modelo.
-4. **Comparação sempre contra o baseline**, avaliado nos mesmos conjuntos. Na validação, o baseline (média do histórico do jogador) tem MAE ≈ 5,41.
-5. Resultados salvos em `results/metrics/`.
+4. **Busca de hiperparâmetros só na validação**, por grid search, PSO (KNN e HistGradientBoosting) ou AG (Árvore de Decisão).
+5. **Comparação sempre contra a baseline**, avaliada nas mesmas partidas.
+6. **Resultados salvos em `results/metrics/`**: `*_kills.csv` para a validação e `*_teste.csv` para o teste.
 
-## 6. Próximas Issues
+| Modelo | MAE validação | MAE teste |
+|---|---:|---:|
+| HistGradientBoosting + PSO | 5,356 | 5,363 |
+| HistGradientBoosting | 5,358 | 5,368 |
+| Regressão Linear | 5,362 | 5,362 |
+| KNN + PSO | 5,375 | 5,368 |
+| KNN | 5,377 | 5,370 |
+| Árvore de Decisão + AG | 5,388 | 5,393 |
+| Árvore de Decisão | 5,393 | 5,399 |
+| Baseline: média histórica | 5,411 | 5,412 |
 
-- [x] Definir e realizar a separação dos dados: Issue #6 (concluída, PR #22)
-- [x] Implementar o baseline: Issue #4 (concluída, PR #25)
-- [ ] Definir métricas para avaliação dos modelos: Issue #8
-- [ ] Implementar e avaliar Ridge
-- [ ] Implementar e avaliar Regressão de Poisson
-- [ ] Implementar e avaliar Random Forest
-- [x] Implementar e avaliar `HistGradientBoostingRegressor`: Issue #34, com as perdas `squared_error` e `absolute_error` (ver `docs/hist_gradient_boosting.md`); `poisson` ainda não foi testada
-- [ ] Comparar resultados na validação, escolher o modelo final e avaliá-lo no teste
+Todos os modelos superaram a baseline nos dois conjuntos, mas por no máximo 0,055 kill (cerca de 1%). A tabela completa, com RMSE e R², está no README.
+
+## 6. Issues relacionadas
+
+- [x] Definir e realizar a separação dos dados: Issue #6 (PR #22)
+- [x] Implementar a baseline: Issue #4 (PR #25)
+- [x] Definir métricas para avaliação dos modelos: Issue #8
+- [x] Implementar e avaliar Regressão Linear e Ridge: Issue #15
+- [x] Implementar e avaliar KNN: Issue #16; PSO: Issue #44
+- [x] Implementar e avaliar Árvore de Decisão: Issue #18; AG: Issue #46
+- [x] Implementar e avaliar `HistGradientBoostingRegressor`: Issue #34, com as losses `squared_error` e `absolute_error`; PSO: Issue #42
+- [x] Análise SHAP dos modelos: Issues #47 a #50
+- [x] Avaliar no teste a configuração escolhida de cada modelo: KNN (`notebooks/05_knn.ipynb`), HistGradientBoosting (#34 e #42), Regressão Linear e Árvores de Decisão (#39)
+- Não implementados: Regressão de Poisson, Random Forest e Lasso / ElasticNet
 
 ## Referências
 
-- scikit-learn — Linear Models (Ridge, Lasso, PoissonRegressor): https://scikit-learn.org/stable/modules/linear_model.html
+- scikit-learn — Linear Models (LinearRegression, Ridge, PoissonRegressor): https://scikit-learn.org/stable/modules/linear_model.html
+- scikit-learn — Decision Trees: https://scikit-learn.org/stable/modules/tree.html
+- scikit-learn — Nearest Neighbors: https://scikit-learn.org/stable/modules/neighbors.html
 - scikit-learn — Ensembles (Random Forest, HistGradientBoosting): https://scikit-learn.org/stable/modules/ensemble.html
 - scikit-learn — Métricas de regressão: https://scikit-learn.org/stable/modules/model_evaluation.html#regression-metrics
 - Notebooks do projeto: `01_eda_dataset.ipynb` e `02_features.ipynb`
