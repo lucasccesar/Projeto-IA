@@ -25,7 +25,7 @@ python -m src.models.regressao_linear
 python -m src.models.regressao_linear --teste
 ```
 
-O `--teste` não refaz a busca: treina a Regressão Linear só no treino e grava `results/metrics/regressao_linear_teste.csv`, com o modelo e a baseline `baseline_media` nas mesmas partidas de teste, no mesmo formato de `hist_gradient_boosting_teste.csv`.
+O `--teste` não refaz a busca: lê o modelo de menor MAE em `regressao_linear_kills.csv` (a Regressão Linear, que empatou com o melhor Ridge), treina-o só no treino e grava `results/metrics/regressao_linear_teste.csv`, com o modelo e a baseline `baseline_media` nas mesmas partidas de teste, no mesmo formato de `hist_gradient_boosting_teste.csv`.
 
 ## 2. Resultados
 

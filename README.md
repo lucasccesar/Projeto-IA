@@ -10,7 +10,7 @@ Projeto da disciplina de Inteligência Artificial que prevê a quantidade de kil
 | --- | --- | --- |
 | Pedro Vinícius Messias Delgado | [@PedroViniciusMD](https://github.com/PedroViniciusMD) | Compreensão do dataset (#2), análise exploratória (#3), baseline (#4, com Marcus; #31), dataset final (#10), visualização das métricas (#33), HistGradientBoosting (#34) e seu PSO (#42), README final (#39) |
 | Lucas Cassiano Cesar | [@lucasccesar](https://github.com/lucasccesar) | Limpeza e pré-processamento (#7), métricas de avaliação (#8), SHAP da Regressão Linear (#48), da Árvore de Decisão (#49) e do KNN (#50) |
-| João Miguel de Alburquerque Faria | [@JoaoFaria-dev](https://github.com/JoaoFaria-dev) | Features do histórico (#5), divisão dos dados (#6) e sua atualização para o dataset final (#27), AG da Árvore de Decisão (#46), base da análise SHAP e SHAP do HistGradientBoosting (#47) |
+| João Miguel de Alburquerque Faria | [@JoaoFaria-dev](https://github.com/JoaoFaria-dev) | Features do histórico (#5), divisão dos dados (#6) e sua atualização para o dataset final (#27), organização e padronização do `src/` (padrões do código e configuração do pytest), correção do PSO do KNN (#44), AG da Árvore de Decisão (#46), base da análise SHAP e SHAP do HistGradientBoosting (#47) |
 | Marcus Vinícius Barboza de Morais | [@MarcusV4](https://github.com/MarcusV4) | Definição do problema (#1), baseline (#4, com Pedro), KNN (#16), métricas do KNN na visualização (#32), PSO do KNN (#44) |
 | Letícia Oliveira de Melo Ferreira | [@LeticiaOMF](https://github.com/LeticiaOMF) | Seleção dos modelos de regressão (#9), Regressão Linear (#15), Árvore de Decisão (#18) |
 
@@ -125,7 +125,6 @@ Validação e teste têm **25.916 partidas cada** e são as mesmas para todos os
 | Árvore de Decisão + AG | 5,388 | 6,955 | 0,152 | 5,393 | 7,006 | 0,135 |
 | Árvore de Decisão | 5,393 | 6,963 | 0,150 | 5,399 | 7,009 | 0,134 |
 | Baseline: média histórica | 5,411 | 6,974 | 0,147 | 5,412 | 7,030 | 0,129 |
-
 
 Os valores vêm dos CSVs de `results/metrics/`: `*_kills.csv` para a validação e `*_teste.csv` para o teste. Os gráficos estão em [`notebooks/06_visualizacao_metricas.ipynb`](notebooks/06_visualizacao_metricas.ipynb).
 

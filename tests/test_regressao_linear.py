@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pytest
 
 from src.data.dataset_final import FEATURE_COLUMNS, TARGET_COLUMN
 from src.models.regressao_linear import (
@@ -60,10 +61,34 @@ def test_tabela_de_coeficientes_reune_linear_correlacao_e_ridge():
     assert np.isclose(principal["coeficiente_ridge"], principal["coeficiente"], atol=0.05)
 
 
-def test_avaliacao_no_teste_usa_a_regressao_linear_e_a_baseline():
-    from src.models.regressao_linear import MODELO_LINEAR, avaliar_teste
+def _resumo(mae_linear, mae_ridge):
+    return pd.DataFrame([
+        {"conjunto": "validacao", "modelo": "regressao_linear", "alfa": 0.0,
+         "partidas": 100, "MAE": mae_linear, "RMSE": 1.0, "R2": 0.1},
+        {"conjunto": "validacao", "modelo": "ridge", "alfa": 10.0,
+         "partidas": 100, "MAE": mae_ridge, "RMSE": 1.0, "R2": 0.1},
+    ])
 
-    resultado = avaliar_teste(_conjunto(200, 0), _conjunto(80, 1))
-    assert list(resultado["modelo"]) == ["baseline_media", MODELO_LINEAR]
-    assert resultado.loc[1, "alfa"] == 0.0
-    assert (resultado["partidas"] == 80).all()
+
+def test_configuracao_selecionada_le_o_resumo_e_prefere_a_linear_no_empate():
+    from src.models.regressao_linear import configuracao_selecionada
+
+    assert configuracao_selecionada(_resumo(5.0, 5.0)) == ("regressao_linear", 0.0)
+    assert configuracao_selecionada(_resumo(5.0, 4.9)) == ("ridge", 10.0)
+    with pytest.raises(ValueError):
+        configuracao_selecionada(_resumo(5.0, 5.0).iloc[0:0])
+
+
+def test_avaliacao_no_teste_usa_o_modelo_do_resumo_e_a_baseline():
+    from src.models.regressao_linear import avaliar_teste
+
+    treino, teste = _conjunto(200, 0), _conjunto(80, 1)
+    linear = avaliar_teste(treino, teste, _resumo(5.0, 5.0))
+    assert list(linear["modelo"]) == ["baseline_media", "regressao_linear"]
+    assert linear.loc[1, "alfa"] == 0.0
+    assert (linear["partidas"] == 80).all()
+
+    ridge = avaliar_teste(treino, teste, _resumo(5.0, 4.9))
+    assert ridge.loc[1, "modelo"] == "ridge"
+    assert ridge.loc[1, "alfa"] == 10.0
+    assert ridge.loc[1, "MAE"] != linear.loc[1, "MAE"]

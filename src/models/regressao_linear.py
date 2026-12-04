@@ -1,6 +1,6 @@
 """Regressão Linear para prever kills a partir do histórico do jogador.
 
-Com `--teste`, avalia no teste a Regressão Linear escolhida na validação (não refaz a busca).
+Com `--teste`, avalia no teste o modelo já escolhido na validação (não refaz a busca).
 """
 
 import argparse
@@ -112,12 +112,24 @@ def tabela_coeficientes(treino: pd.DataFrame, alfa_ridge: float) -> pd.DataFrame
     return tabela
 
 
-def avaliar_teste(treino: pd.DataFrame, teste: pd.DataFrame) -> pd.DataFrame:
-    """Regressão Linear (sem regularização, alfa 0) e baseline no teste.
+def configuracao_selecionada(resumo: pd.DataFrame) -> tuple[str, float]:
+    """Modelo e alfa de menor MAE no resumo de validação (`regressao_linear_kills.csv`).
 
-    O Ridge não melhorou a validação, então a Regressão Linear é o modelo avaliado.
+    Em caso de empate vale a primeira linha do resumo, que é a da Regressão Linear.
     """
-    return avaliar_no_teste(criar_modelo(), treino, teste, MODELO_LINEAR, {"alfa": 0.0})
+    if resumo.empty:
+        raise ValueError("O resumo de validação está vazio.")
+    linha = resumo.nsmallest(1, "MAE", keep="first").iloc[0]
+    return str(linha["modelo"]), float(linha["alfa"])
+
+
+def avaliar_teste(
+    treino: pd.DataFrame, teste: pd.DataFrame, resumo: pd.DataFrame
+) -> pd.DataFrame:
+    """Avalia no teste o modelo escolhido na validação, junto com a baseline."""
+    modelo, alfa = configuracao_selecionada(resumo)
+    regressor = criar_modelo(None if modelo == MODELO_LINEAR else alfa)
+    return avaliar_no_teste(regressor, treino, teste, modelo, {"alfa": alfa})
 
 
 def main() -> None:
@@ -125,14 +137,15 @@ def main() -> None:
     parser.add_argument(
         "--teste",
         action="store_true",
-        help="avalia no teste a Regressão Linear (não refaz a busca)",
+        help="avalia no teste o modelo já selecionado na validação (não refaz a busca)",
     )
     args = parser.parse_args()
 
     # Lê o dataset final, gerado por `python -m src.data.dataset_final`.
     treino, validacao, teste = dividir_por_tempo(carregar_dataset_final())
     if args.teste:
-        resultado = avaliar_teste(treino, teste)
+        resumo = pd.read_csv(PASTA_METRICAS / ARQUIVO_RESUMO)
+        resultado = avaliar_teste(treino, teste, resumo)
         salvar_tabela(resultado, ARQUIVO_TESTE)
         print(formatar_tabela(resultado))
         print(f"Resultados salvos em {PASTA_METRICAS}")
