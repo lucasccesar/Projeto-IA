@@ -129,8 +129,8 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 │   │   ├── arvore_decisao_ag.py
 │   │   ├── arvore_decisao_shap.py
 │   │   ├── knn.py
-│   │   ├── knn_shap.py
 │   │   ├── knn_pso.py
+│   │   ├── knn_shap.py
 │   │   ├── hist_gradient_boosting.py
 │   │   ├── hist_gradient_boosting_pso.py
 │   │   ├── hist_gradient_boosting_shap.py
