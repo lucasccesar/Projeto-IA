@@ -10,7 +10,7 @@ Foi implementado o AG (Algoritmo Genético) clássico para buscar os hiperparâm
 - **Testes:** `tests/test_arvore_decisao_ag.py`
 - **Dados:** dataset final, dividido com `dividir_por_tempo`: 120.941 partidas de treino e 25.916 de validação (as mesmas dos outros modelos).
 - **Fitness:** MAE na validação, calculado por `calcular_metricas`, sem transformação. O AG minimiza esse valor. Cada avaliação treina a árvore só no treino.
-- **Conjunto de teste:** não foi usado.
+- **Conjunto de teste:** não foi usado na busca. Depois da busca, a configuração encontrada foi avaliada uma única vez no teste (seção 5).
 
 ### Como reproduzir
 
@@ -19,7 +19,11 @@ Com o CSV original em `data/raw/`, execute na raiz do projeto:
 ```bash
 python -m src.data.dataset_final
 python -m src.models.arvore_decisao_ag
+python -m src.models.arvore_decisao --teste     # teste da configuração da grade original
+python -m src.models.arvore_decisao_ag --teste
 ```
+
+O `--teste` não refaz a busca: lê a configuração salva em `arvore_decisao_ag_kills.csv`, treina a árvore só no treino e grava `results/metrics/arvore_decisao_ag_teste.csv`, com o modelo e a baseline `baseline_media` nas mesmas partidas de teste.
 
 O comando executa o AG, a grade ampliada e a grade original, nas mesmas partidas e na mesma máquina, para comparar também o tempo. A grade original é só refeita para medir o tempo: `arvore_decisao_busca.csv` e `arvore_decisao_kills.csv` não são sobrescritos.
 
@@ -113,7 +117,22 @@ A árvore do AG tem profundidade real 12 e 96 folhas; a da grade original tem pr
 
 Para comparação, os outros modelos na mesma validação: HistGradientBoosting + PSO 5,356, HistGradientBoosting 5,358, Regressão Linear 5,362, KNN 5,377 e baseline (média histórica) 5,411.
 
-## 5. Análise
+## 5. Avaliação no conjunto de teste
+
+A configuração encontrada pelo AG (`poisson`, `max_depth=20`, `min_samples_leaf=952`, `min_samples_split=508`, `max_features=0.800545`) foi treinada só no treino e avaliada uma única vez nas 25.916 partidas de teste, assim como a da grade original. A grade ampliada não foi avaliada no teste. Estes números **não** devem ser usados para escolher entre as buscas: a escolha continua sendo feita na validação.
+
+| Modelo | MAE validação | MAE teste | RMSE teste | R² teste |
+|---|---:|---:|---:|---:|
+| Baseline: média histórica de kills | 5,411 | 5,412 | 7,030 | 0,129 |
+| Árvore de Decisão (grade original) | 5,393 | 5,399 | 7,009 | 0,134 |
+| **Árvore de Decisão + AG** | **5,388** | **5,393** | **7,006** | **0,135** |
+
+- O MAE no teste (5,393) ficou próximo do da validação (5,388).
+- No teste, a árvore do AG erra 0,006 kill a menos que a da grade original, quase a mesma diferença da validação (0,0055 kill), e 0,020 kill a menos que a baseline (0,4%).
+
+Os resultados estão em `results/metrics/arvore_decisao_ag_teste.csv`.
+
+## 6. Análise
 
 - **O ganho é pequeno.** O AG reduziu o MAE em 0,0055 kill em relação à grade original (0,1%) e em 0,0015 em relação à grade ampliada. É a mesma ordem de grandeza da diferença que a análise do PSO (#42) considerou possível ajuste à validação. A árvore continua atrás do HistGradientBoosting, da Regressão Linear e do KNN.
 - **O AG foi mais eficiente que a grade ampliada.** Chegou a um MAE um pouco menor com 71 treinos e metade do tempo da grade ampliada (162 treinos). Já na geração 1, com 19 treinos, tinha superado a grade original.
@@ -126,9 +145,3 @@ Para comparação, os outros modelos na mesma validação: HistGradientBoosting 
 
   Na geração 10, 7 dos 10 indivíduos tinham o mesmo MAE (5,3876) com 6 configurações diferentes. A paisagem de fitness tem grandes regiões planas, e a população se concentrou numa delas a partir da geração 4.
 - **O `max_features` ajudou um pouco.** Na grade ampliada, o melhor MAE com 0,67 das features (5,3891) foi menor que com todas (5,3943). O AG chegou a 0,80 (20 features).
-
-## 6. Próximos passos
-
-- Rodar o AG com outras sementes para medir quanto o MAE final varia. Se a variação for maior que a diferença para as grades, a vantagem do AG não é confiável.
-- Para manter a diversidade da população por mais gerações, testar uma mutação maior ou representar `min_samples_leaf` e `min_samples_split` em escala logarítmica.
-- Remover do espaço de busca o `min_samples_split`, que quase não tem efeito com folhas grandes, e representar o `max_features` como número inteiro de features.

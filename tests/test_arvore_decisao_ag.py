@@ -232,3 +232,28 @@ def test_grafico_de_convergencia_e_gravado(tmp_path):
     caminho = tmp_path / "convergencia.png"
     grafico_convergencia(historico, caminho, 5.392, 5.393)
     assert caminho.is_file() and caminho.stat().st_size > 0
+
+
+def test_avaliacao_no_teste_usa_a_configuracao_de_menor_mae_do_resumo():
+    from src.models.arvore_decisao_ag import avaliar_teste, configuracao_do_resumo
+
+    resumo = pd.DataFrame([
+        {"conjunto": "validacao", "modelo": MODELO, "criterion": "squared_error",
+         "max_depth": 2, "min_samples_leaf": 5, "min_samples_split": 2,
+         "max_features": 1.0, "partidas": 100, "MAE": 3.0, "RMSE": 4.0, "R2": 0.1},
+        {"conjunto": "validacao", "modelo": MODELO, "criterion": "poisson",
+         "max_depth": 4, "min_samples_leaf": 10, "min_samples_split": 20,
+         "max_features": 0.5, "partidas": 100, "MAE": 2.0, "RMSE": 3.0, "R2": 0.2},
+    ])
+    configuracao = configuracao_do_resumo(resumo)
+    assert configuracao == {"criterion": "poisson", "max_depth": 4, "min_samples_leaf": 10,
+                            "min_samples_split": 20, "max_features": 0.5}
+
+    resultado = avaliar_teste(_conjunto(300, 0), _conjunto(100, 2), resumo)
+    assert list(resultado["modelo"]) == ["baseline_media", MODELO]
+    assert list(resultado.columns[2:7]) == list(PARAMETROS)
+    assert resultado.loc[1, "criterion"] == "poisson"
+    assert pd.isna(resultado.loc[0, "criterion"])
+
+    with pytest.raises(ValueError):
+        configuracao_do_resumo(resumo.iloc[0:0])

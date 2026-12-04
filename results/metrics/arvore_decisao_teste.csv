@@ -1,0 +1,3 @@
+conjunto,modelo,max_depth,min_samples_leaf,partidas,MAE,RMSE,R2
+teste,baseline_media,,,25916,5.412317,7.030461,0.128914
+teste,arvore_decisao,6,50,25916,5.398563,7.008707,0.134297

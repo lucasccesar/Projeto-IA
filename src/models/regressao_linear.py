@@ -1,4 +1,9 @@
-"""Regressão Linear para prever kills a partir do histórico do jogador."""
+"""Regressão Linear para prever kills a partir do histórico do jogador.
+
+Com `--teste`, avalia no teste o modelo já escolhido na validação (não refaz a busca).
+"""
+
+import argparse
 
 import numpy as np
 import pandas as pd
@@ -7,6 +12,7 @@ from sklearn.pipeline import Pipeline, make_pipeline
 from sklearn.preprocessing import StandardScaler
 
 from src.data.dataset_final import FEATURE_COLUMNS, carregar_dataset_final, separar_entradas_alvo
+from src.evaluation.avaliacao_teste import avaliar_no_teste
 from src.evaluation.metricas import metricas_treino_validacao
 from src.evaluation.resultados import formatar_tabela, salvar_tabela
 from src.preprocessing.separacao_dados import dividir_por_tempo
@@ -18,6 +24,7 @@ MODELO_RIDGE = "ridge"
 ARQUIVO_BUSCA = "regressao_linear_busca.csv"
 ARQUIVO_RESUMO = "regressao_linear_kills.csv"
 ARQUIVO_COEFICIENTES = "regressao_linear_coeficientes.csv"
+ARQUIVO_TESTE = "regressao_linear_teste.csv"
 
 # Força da regularização do Ridge. Valores maiores encolhem mais os coeficientes.
 ALFAS = [0.01, 0.1, 1, 10, 100, 1000, 10000]
@@ -105,9 +112,44 @@ def tabela_coeficientes(treino: pd.DataFrame, alfa_ridge: float) -> pd.DataFrame
     return tabela
 
 
+def configuracao_selecionada(resumo: pd.DataFrame) -> tuple[str, float]:
+    """Modelo e alfa de menor MAE no resumo de validação (`regressao_linear_kills.csv`).
+
+    Em caso de empate vale a primeira linha do resumo, que é a da Regressão Linear.
+    """
+    if resumo.empty:
+        raise ValueError("O resumo de validação está vazio.")
+    linha = resumo.nsmallest(1, "MAE", keep="first").iloc[0]
+    return str(linha["modelo"]), float(linha["alfa"])
+
+
+def avaliar_teste(
+    treino: pd.DataFrame, teste: pd.DataFrame, resumo: pd.DataFrame
+) -> pd.DataFrame:
+    """Avalia no teste o modelo escolhido na validação, junto com a baseline."""
+    modelo, alfa = configuracao_selecionada(resumo)
+    regressor = criar_modelo(None if modelo == MODELO_LINEAR else alfa)
+    return avaliar_no_teste(regressor, treino, teste, modelo, {"alfa": alfa})
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--teste",
+        action="store_true",
+        help="avalia no teste o modelo já selecionado na validação (não refaz a busca)",
+    )
+    args = parser.parse_args()
+
     # Lê o dataset final, gerado por `python -m src.data.dataset_final`.
-    treino, validacao, _ = dividir_por_tempo(carregar_dataset_final())
+    treino, validacao, teste = dividir_por_tempo(carregar_dataset_final())
+    if args.teste:
+        resumo = pd.read_csv(PASTA_METRICAS / ARQUIVO_RESUMO)
+        resultado = avaliar_teste(treino, teste, resumo)
+        salvar_tabela(resultado, ARQUIVO_TESTE)
+        print(formatar_tabela(resultado))
+        print(f"Resultados salvos em {PASTA_METRICAS}")
+        return
 
     avaliacao = avaliar_modelos(treino, validacao)
     resumo = resumo_validacao(avaliacao, len(validacao))
