@@ -61,7 +61,7 @@ A análise SHAP mostra quanto cada feature moveu cada previsão. Todos os modelo
 | Árvore de Decisão + AG | Kills por round (58,5%), Kills (14,4%), Dano (10,4%) | `src/models/arvore_decisao_shap.py` | [Análise da Árvore de Decisão](docs/shap.md#árvore-de-decisão) |
 | HistGradientBoosting + PSO | Kills por round (54,5%), Dano (14,1%), Nível (9,7%) | `src/models/hist_gradient_boosting_shap.py` | [`docs/shap.md`](docs/shap.md) |
 | Regressão Linear | Kills por round (39,0%), Kills (25,4%), Dano (15,7%) | `src/models/regressao_linear_shap.py` | [Resultados e comparação com os coeficientes](docs/shap.md#regressão-linear) |
-| KNN + PSO | Ver análise | `src/models/knn_shap.py` | [Análise do KNN](docs/shap.md#knn) |
+| KNN + PSO | Kills (22,0%), Kills por round (21,9%), Dano (19,5%) | `src/models/knn_shap.py` | [Análise do KNN](docs/shap.md#knn) |
 
 ## Como reproduzir
 
