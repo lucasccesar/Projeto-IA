@@ -61,6 +61,7 @@ A análise SHAP mostra quanto cada feature moveu cada previsão. Todos os modelo
 | Árvore de Decisão + AG | Kills por round (58,5%), Kills (14,4%), Dano (10,4%) | `src/models/arvore_decisao_shap.py` | [Análise da Árvore de Decisão](docs/shap.md#árvore-de-decisão) |
 | HistGradientBoosting + PSO | Kills por round (54,5%), Dano (14,1%), Nível (9,7%) | `src/models/hist_gradient_boosting_shap.py` | [`docs/shap.md`](docs/shap.md) |
 | Regressão Linear | Kills por round (39,0%), Kills (25,4%), Dano (15,7%) | `src/models/regressao_linear_shap.py` | [Resultados e comparação com os coeficientes](docs/shap.md#regressão-linear) |
+| KNN + PSO | Kills (22,0%), Kills por round (21,9%), Dano (19,5%) | `src/models/knn_shap.py` | [Análise do KNN](docs/shap.md#knn) |
 
 ## Como reproduzir
 
@@ -75,6 +76,7 @@ python -m src.models.arvore_decisao_ag                   # results/metrics/arvor
 python -m src.models.arvore_decisao_shap                 # results/metrics/arvore_decisao_shap_*.csv e as figuras do SHAP
 python -m src.models.knn                                 # results/metrics/knn_busca.csv e knn_kills.csv
 python -m src.models.knn_pso                             # results/metrics/knn_pso_*.csv e a figura de convergência
+python -m src.models.knn_shap                            # results/metrics/knn_shap_*.csv e as figuras do SHAP
 python -m src.models.hist_gradient_boosting              # results/metrics/hist_gradient_boosting_busca.csv e _kills.csv
 python -m src.models.hist_gradient_boosting --teste      # results/metrics/hist_gradient_boosting_teste.csv
 python -m src.models.hist_gradient_boosting_pso          # results/metrics/hist_gradient_boosting_pso_historico.csv, _kills.csv e a figura de convergência
@@ -128,6 +130,7 @@ O fluxo dos dados é sempre o mesmo: CSV original → limpeza (`data_cleaning`) 
 │   │   ├── arvore_decisao_shap.py
 │   │   ├── knn.py
 │   │   ├── knn_pso.py
+│   │   ├── knn_shap.py
 │   │   ├── hist_gradient_boosting.py
 │   │   ├── hist_gradient_boosting_pso.py
 │   │   ├── hist_gradient_boosting_shap.py

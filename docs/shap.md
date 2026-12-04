@@ -259,3 +259,67 @@ Na amostra, a menor previsão foi de 8,12 kills (posição 22.597 na validação
 ![Partida com a menor previsão da Regressão Linear](../results/figures/regressao_linear_shap_partida_menor_previsao.png)
 
 ![Partida com a maior previsão da Regressão Linear](../results/figures/regressao_linear_shap_partida_maior_previsao.png)
+
+## KNN
+
+A análise seleciona o menor MAE de validação entre `knn_kills.csv` e `knn_pso_kills.csv`. O PSO venceu com **MAE de 5,374981**, usando 413 vizinhos e distância Manhattan. A busca em grade obteve 5,377264 com 300 vizinhos e a mesma distância.
+
+O `StandardScaler` e o KNN com pesos uniformes são ajustados nas 120.941 partidas do treino. A análise usa as mesmas 500 partidas da validação e 100 de referência da #47, sorteadas com semente 42. O conjunto de teste fica fora da análise.
+
+Com o CSV bruto em `data/raw/` e os resultados das buscas em `results/metrics/`, execute na raiz do projeto:
+
+```bash
+python -m src.data.dataset_final
+python -m src.models.knn_shap
+```
+
+A execução calcula o SHAP duas vezes sobre o mesmo modelo e as mesmas partidas. Os CSVs e gráficos usam a semente 42 do explicador. A semente 43 muda apenas as permutações e permite medir quanto variam as contribuições e as importâncias. O valor base e a reconstrução das previsões são verificados nas duas execuções.
+
+O custo do KNN cresce com o número de consultas de vizinhos. Cada partida explicada pode exigir até 510 avaliações sobre 100 linhas de referência. Cada consulta compara a entrada com as partidas do treino para localizar os 413 vizinhos mais próximos.
+
+### Resultados e sensibilidade às permutações
+
+O treino e a análise com a semente 42 levaram **207,1 min**. A análise com a semente 43 levou **202,7 min**. O tempo total foi de **409,9 min**, incluindo a gravação dos artefatos e excluindo a leitura do dataset. A medição foi feita em um AMD Ryzen 7 5700X3D, com Python 3.14.6, SHAP 0.54.1 e scikit-learn 1.9.1.
+
+O valor base dos CSVs foi de **19,609298 kills**. As duas sementes passaram pelas verificações de valor base e reconstrução das previsões, com tolerância de 10⁻⁶ kill antes do arredondamento.
+
+Os grupos mais importantes na execução principal foram Kills (22,0%), Kills por round (21,9%), Dano (19,5%).
+
+| Feature | SHAP médio absoluto (kills) | % do total | Correlação valor × SHAP |
+| --- | ---: | ---: | ---: |
+| killsPorRound_hist | 0,256 | 8,7% | 0,976 |
+| mediaKills_hist | 0,245 | 8,3% | 0,967 |
+| mediaDano_hist | 0,241 | 8,2% | 0,965 |
+| killsPorRound_20 | 0,226 | 7,6% | 0,980 |
+| mediaDano_20 | 0,199 | 6,7% | 0,969 |
+| mediaKills_20 | 0,198 | 6,7% | 0,977 |
+
+Na amostra, killsPorRound_20 tem correlação positiva (0,980) com sua contribuição SHAP, enquanto tirosPorKill_hist tem correlação negativa (-0,892). Essas correlações descrevem a direção predominante das contribuições do modelo nas partidas analisadas.
+
+Entre as sementes 42 e 43, a diferença absoluta foi de **0,024054 kill em média** e de **0,786818 kill no máximo**, considerando as 25 features nas 500 partidas. Entre os grupos, a maior diferença nas médias apresentadas foi de 0,004 kill, em Vitórias. Com a semente 43, os três primeiros grupos foram Kills por round, Kills, Dano, e as primeiras features foram killsPorRound_hist, mediaDano_hist, mediaKills_hist. As diferenças entre sementes refletem a ordem das permutações consideradas pelo explicador, pois o modelo e as amostras foram mantidos fixos.
+
+| Grupo | SHAP médio absoluto com semente 42 (kills) | Semente 43 (kills) |
+| --- | ---: | ---: |
+| Kills | 0,592 | 0,589 |
+| Kills por round | 0,590 | 0,593 |
+| Dano | 0,526 | 0,529 |
+| Headshots | 0,310 | 0,311 |
+| Nível | 0,188 | 0,186 |
+| Tiros por kill | 0,181 | 0,182 |
+| Vitórias | 0,130 | 0,134 |
+| Rounds | 0,129 | 0,128 |
+| Experiência | 0,048 | 0,047 |
+
+Os CSVs registram [os valores por partida](../results/metrics/knn_shap_valores.csv), [a importância por feature](../results/metrics/knn_shap_features.csv) e [a importância por grupo](../results/metrics/knn_shap_grupos.csv).
+
+![Beeswarm do KNN](../results/figures/knn_shap_beeswarm.png)
+
+![Importância por grupo do KNN](../results/figures/knn_shap_grupos.png)
+
+![Dependência das três features mais importantes do KNN](../results/figures/knn_shap_dependencia.png)
+
+A menor previsão da amostra foi de 10,26 kills (posição 7.981 na validação). A maior foi de 26,43 kills (posição 8.302).
+
+![Partida com a menor previsão do KNN](../results/figures/knn_shap_partida_menor_previsao.png)
+
+![Partida com a maior previsão do KNN](../results/figures/knn_shap_partida_maior_previsao.png)

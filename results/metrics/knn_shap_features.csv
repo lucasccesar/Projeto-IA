@@ -1,0 +1,26 @@
+feature,grupo,importancia,percentual,correlacao
+killsPorRound_hist,Kills por round,0.255973,8.669837,0.975875
+mediaKills_hist,Kills,0.245239,8.306263,0.966724
+mediaDano_hist,Dano,0.240839,8.157257,0.965206
+killsPorRound_20,Kills por round,0.225646,7.642665,0.979632
+mediaDano_20,Dano,0.198500,6.723209,0.968515
+mediaKills_20,Kills,0.197705,6.696284,0.977100
+nivelAnterior,Nível,0.187696,6.357305,0.963474
+mediaHeadshots_hist,Headshots,0.155361,5.262101,0.961525
+killsPorRound_5,Kills por round,0.142215,4.816848,0.958613
+mediaDano_5,Dano,0.113315,3.837998,0.941924
+mediaHeadshots_20,Headshots,0.112755,3.819031,0.938133
+mediaKills_5,Kills,0.101540,3.439166,0.939450
+killsUltimaPartida,Kills,0.083401,2.824791,0.915098
+tirosPorKill_hist,Tiros por kill,0.076826,2.602119,-0.891692
+taxaVitorias_5,Vitórias,0.069855,2.365990,-0.854958
+taxaVitorias_20,Vitórias,0.068984,2.336490,-0.852013
+tirosPorKill_20,Tiros por kill,0.068586,2.323025,-0.886648
+mediaRounds_5,Rounds,0.065513,2.218949,-0.738296
+mediaRounds_20,Rounds,0.062767,2.125913,-0.240522
+mediaHeadshots_5,Headshots,0.058126,1.968741,0.812608
+desvioKills_20,Kills,0.055752,1.888327,0.691708
+qtdAnteriores,Experiência,0.048049,1.627425,-0.443847
+tirosPorKill_5,Tiros por kill,0.047512,1.609246,-0.845581
+mediaRounds_hist,Rounds,0.039982,1.354187,0.365934
+taxaVitorias_hist,Vitórias,0.030317,1.026834,-0.197364
