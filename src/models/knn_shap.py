@@ -51,7 +51,8 @@ def main() -> None:
 
     print(f"Calculando SHAP com a semente {SEMENTE}", flush=True)
     analise = analisar_amostras(modelo.predict, amostras, mostrar_progresso=True)
-    print(f"Tempo até finalizar a primeira análise: {time.perf_counter() - inicio:.1f} s", flush=True)
+    duracao = time.perf_counter() - inicio
+    print(f"Tempo até finalizar a primeira análise: {duracao:.1f} s", flush=True)
     print(f"Verificação da semente {SEMENTE}: {analise.verificacao}", flush=True)
     salvar_tabela(analise.valores, ARQUIVO_VALORES)
     salvar_tabela(analise.features, ARQUIVO_FEATURES)

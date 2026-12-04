@@ -23,7 +23,9 @@ def test_analise_linear_padroniza_as_mesmas_amostras_com_o_treino_completo():
     np.testing.assert_array_equal(analise.valores["posicao_validacao"], amostras.posicoes)
     np.testing.assert_allclose(analise.explicacao.data, explicadas)
     np.testing.assert_allclose(analise.valores["previsao"], modelo.predict(amostras.explicadas))
-    np.testing.assert_allclose(analise.valores["valor_base"], modelo.predict(amostras.referencia).mean())
+    np.testing.assert_allclose(
+        analise.valores["valor_base"], modelo.predict(amostras.referencia).mean()
+    )
     # O masker trata valores quase iguais como invariantes, com np.isclose.
     esperado = modelo[-1].coef_ * (explicadas - referencia.mean(axis=0))
     np.testing.assert_allclose(analise.explicacao.values, esperado, rtol=1e-6, atol=TOLERANCIA)

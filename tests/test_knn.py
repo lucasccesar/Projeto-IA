@@ -6,6 +6,7 @@ from src.data.dataset_final import FEATURE_COLUMNS, TARGET_COLUMN, separar_entra
 from src.evaluation.metricas import calcular_metricas
 from src.models.knn import (
     buscar_hiperparametros,
+    configuracao_selecionada,
     criar_modelo,
     melhor_configuracao,
     resumo_validacao,
@@ -79,3 +80,18 @@ def test_melhor_configuracao_e_resumo_usam_o_menor_mae():
 def test_k_maior_que_o_treino_e_rejeitado():
     with pytest.raises(ValueError, match="maior K"):
         buscar_hiperparametros(_conjunto(10, 0), _conjunto(5, 1), [3, 11], ["euclidean"])
+
+
+def test_configuracao_selecionada_e_a_de_menor_mae_no_resumo():
+    resumo = pd.DataFrame([
+        {"conjunto": "validacao", "modelo": "knn", "k": 50, "distancia": "euclidean", "MAE": 5.5},
+        {"conjunto": "validacao", "modelo": "knn", "k": 300, "distancia": "manhattan", "MAE": 5.4},
+    ])
+    configuracao = configuracao_selecionada(resumo)
+    assert configuracao == {"k": 300, "distancia": "manhattan"}
+    assert isinstance(configuracao["k"], int)
+
+
+def test_configuracao_selecionada_exige_resumo_preenchido():
+    with pytest.raises(ValueError):
+        configuracao_selecionada(pd.DataFrame(columns=["k", "distancia", "MAE"]))

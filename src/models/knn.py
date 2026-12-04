@@ -93,6 +93,14 @@ def melhor_configuracao(busca: pd.DataFrame) -> dict:
     return {"k": int(linha["k"]), "distancia": str(linha["distancia"])}
 
 
+def configuracao_selecionada(resumo: pd.DataFrame) -> dict:
+    """Configuração escolhida na validação: a de menor MAE no resumo (`knn_kills.csv`)."""
+    if resumo.empty:
+        raise ValueError("O resumo de validação está vazio.")
+    linha = resumo.nsmallest(1, "MAE").iloc[0]
+    return {"k": int(linha["k"]), "distancia": str(linha["distancia"])}
+
+
 def resumo_validacao(busca: pd.DataFrame, partidas: int) -> pd.DataFrame:
     """Uma linha com as métricas de validação da melhor combinação.
 

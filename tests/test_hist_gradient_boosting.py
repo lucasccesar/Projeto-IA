@@ -3,8 +3,8 @@ import pandas as pd
 import pytest
 
 from src.data.dataset_final import FEATURE_COLUMNS, TARGET_COLUMN
+from src.evaluation.avaliacao_teste import BASELINE
 from src.models.hist_gradient_boosting import (
-    BASELINE,
     LOSSES,
     MODELO,
     avaliar_no_teste,

@@ -11,6 +11,7 @@ from src.data.dataset_final import (
     gerar_dataset_final,
     preparar_dataset_final,
     separar_entradas_alvo,
+    validar_dataset_final,
 )
 
 
@@ -103,3 +104,26 @@ def test_arquivo_ausente_explica_como_obter_os_dados(tmp_path):
         carregar_dataset_final(tmp_path / "nao_existe.csv")
     with pytest.raises(FileNotFoundError, match="data/raw"):
         carregar_dados_brutos(tmp_path / "nao_existe.csv")
+
+
+def test_dataset_final_valido_passa_na_validacao():
+    validar_dataset_final(preparar_dataset_final(_partidas()))
+
+
+@pytest.mark.parametrize(
+    ("alterar", "mensagem"),
+    [
+        (lambda df: df.drop(columns="qtdAnteriores"), "colunas esperadas"),
+        (lambda df: df.iloc[0:0], "vazio"),
+        (lambda df: df.assign(mediaKills_hist=[None, 1.0]), "valores ausentes"),
+        (lambda df: df.assign(idLobbyGame=[6, 6]), "duplicadas"),
+        (lambda df: df.assign(dtCreatedAt=df["dtCreatedAt"].astype(str)), "datetime"),
+        (lambda df: df.assign(qtdAnteriores=[4, 6]), "histórico suficiente"),
+        (lambda df: df.assign(tirosPorKill_hist=[float("inf"), 1.0]), "não finitos"),
+        (lambda df: df.assign(qtKill=[-1, 70]), "kills negativas"),
+    ],
+)
+def test_validacao_rejeita_dataset_final_inconsistente(alterar, mensagem):
+    final = preparar_dataset_final(_partidas())
+    with pytest.raises(ValueError, match=mensagem):
+        validar_dataset_final(alterar(final))

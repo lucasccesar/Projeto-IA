@@ -7,7 +7,7 @@ vale a pena se errar menos que elas nas mesmas partidas.
 import pandas as pd
 
 from src.data.colunas import CONTEXT_COLUMNS, DATE_COLUMN, KEY_COLUMNS, PLAYER_COLUMN, TARGET_COLUMN
-from src.data.dataset_final import carregar_dados_brutos, preparar_dataset_final
+from src.data.dataset_final import carregar_dados_brutos, carregar_dataset_final
 from src.evaluation.metricas import calcular_metricas
 from src.evaluation.resultados import formatar_tabela, salvar_tabela
 from src.preprocessing.feature_historico import (
@@ -89,9 +89,9 @@ def avaliar_baselines(
 
 
 def main() -> None:
-    dados = carregar_dados_brutos()
-    dataset_final = preparar_dataset_final(dados)
-    metricas = avaliar_baselines(prever_baselines(dados), dataset_final)
+    # Lê o dataset final, gerado por `python -m src.data.dataset_final`.
+    dataset_final = carregar_dataset_final()
+    metricas = avaliar_baselines(prever_baselines(carregar_dados_brutos()), dataset_final)
     caminho = salvar_tabela(metricas, ARQUIVO_RESUMO)
     print(formatar_tabela(metricas))
     print(f"Resultados salvos em {caminho}")

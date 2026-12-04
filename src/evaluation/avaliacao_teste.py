@@ -1,4 +1,4 @@
-"""Avaliação final no conjunto de teste, no mesmo formato de `hist_gradient_boosting_teste.csv`.
+"""Avaliação final no conjunto de teste, no mesmo formato para todos os modelos.
 
 O modelo é treinado só no treino, com a configuração já escolhida na validação,
 e avaliado uma única vez no teste. A baseline (média histórica de kills do
