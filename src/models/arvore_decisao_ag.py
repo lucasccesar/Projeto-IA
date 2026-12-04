@@ -14,8 +14,11 @@ gaussiana e elitismo:
     2. a cada geração, o melhor indivíduo passa direto para a seguinte (elitismo);
     3. os demais nascem de dois pais escolhidos por torneio, com cruzamento uniforme
        e mutação gaussiana em cada gene, limitada ao intervalo do gene.
+
+Com `--teste`, avalia no teste a configuração já encontrada pelo AG (não refaz a busca).
 """
 
+import argparse
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -27,6 +30,7 @@ import pandas as pd
 from matplotlib.figure import Figure
 
 from src.data.dataset_final import carregar_dataset_final, separar_entradas_alvo
+from src.evaluation.avaliacao_teste import avaliar_no_teste
 from src.evaluation.metricas import calcular_metricas, metricas_treino_validacao
 from src.evaluation.resultados import CASAS_ARQUIVO, formatar_tabela, salvar_tabela
 from src.models.arvore_decisao import (
@@ -47,6 +51,7 @@ ARQUIVO_RESUMO = "arvore_decisao_ag_kills.csv"
 ARQUIVO_COMPARACAO = "arvore_decisao_ag_comparacao.csv"
 ARQUIVO_GRADE_AMPLIADA = "arvore_decisao_grade_ampliada.csv"
 ARQUIVO_FIGURA = "arvore_decisao_ag_convergencia.png"
+ARQUIVO_TESTE = "arvore_decisao_ag_teste.csv"
 
 # Parâmetros do AG.
 N_INDIVIDUOS = 10
@@ -471,9 +476,45 @@ def _cronometrar(funcao: Callable, *args, **kwargs) -> tuple:
     return resultado, time.perf_counter() - inicio
 
 
+def configuracao_do_resumo(resumo: pd.DataFrame) -> dict:
+    """Configuração de menor MAE no resumo de validação (`arvore_decisao_ag_kills.csv`)."""
+    if resumo.empty:
+        raise ValueError("O resumo de validação está vazio.")
+    linha = resumo.nsmallest(1, "MAE").iloc[0]
+    return {
+        "criterion": str(linha["criterion"]),
+        "max_depth": int(linha["max_depth"]),
+        "min_samples_leaf": int(linha["min_samples_leaf"]),
+        "min_samples_split": int(linha["min_samples_split"]),
+        "max_features": float(linha["max_features"]),
+    }
+
+
+def avaliar_teste(
+    treino: pd.DataFrame, teste: pd.DataFrame, resumo: pd.DataFrame
+) -> pd.DataFrame:
+    """Avalia no teste a configuração encontrada pelo AG, junto com a baseline."""
+    configuracao = configuracao_do_resumo(resumo)
+    return avaliar_no_teste(criar_modelo(**configuracao), treino, teste, MODELO, configuracao)
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--teste",
+        action="store_true",
+        help="avalia no teste a configuração já encontrada pelo AG (não refaz a busca)",
+    )
+    args = parser.parse_args()
+
     # Lê o dataset final, gerado por `python -m src.data.dataset_final`.
-    treino, validacao, _ = dividir_por_tempo(carregar_dataset_final())
+    treino, validacao, teste = dividir_por_tempo(carregar_dataset_final())
+    if args.teste:
+        resultado = avaliar_teste(treino, teste, pd.read_csv(PASTA_METRICAS / ARQUIVO_RESUMO))
+        salvar_tabela(resultado, ARQUIVO_TESTE)
+        print(formatar_tabela(resultado))
+        print(f"Resultados salvos em {PASTA_METRICAS}")
+        return
 
     (configuracao, metricas, historico, populacoes), tempo_ag = _cronometrar(
         buscar_hiperparametros, treino, validacao, mostrar_progresso=True

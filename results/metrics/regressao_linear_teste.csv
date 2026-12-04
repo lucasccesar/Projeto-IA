@@ -1,0 +1,3 @@
+conjunto,modelo,alfa,partidas,MAE,RMSE,R2
+teste,baseline_media,,25916,5.412317,7.030461,0.128914
+teste,regressao_linear,0.000000,25916,5.361619,6.968693,0.144153

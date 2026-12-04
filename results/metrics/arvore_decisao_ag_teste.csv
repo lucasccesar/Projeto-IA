@@ -1,0 +1,3 @@
+conjunto,modelo,criterion,max_depth,min_samples_leaf,min_samples_split,max_features,partidas,MAE,RMSE,R2
+teste,baseline_media,,,,,,25916,5.412317,7.030461,0.128914
+teste,arvore_decisao_ag,poisson,20,952,508,0.800545,25916,5.392778,7.005977,0.134971

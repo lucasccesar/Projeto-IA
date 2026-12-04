@@ -58,3 +58,12 @@ def test_tabela_de_coeficientes_reune_linear_correlacao_e_ridge():
     assert principal["feature"] == "mediaKills_hist"
     assert principal["correlacao_com_kills"] > 0.5
     assert np.isclose(principal["coeficiente_ridge"], principal["coeficiente"], atol=0.05)
+
+
+def test_avaliacao_no_teste_usa_a_regressao_linear_e_a_baseline():
+    from src.models.regressao_linear import MODELO_LINEAR, avaliar_teste
+
+    resultado = avaliar_teste(_conjunto(200, 0), _conjunto(80, 1))
+    assert list(resultado["modelo"]) == ["baseline_media", MODELO_LINEAR]
+    assert resultado.loc[1, "alfa"] == 0.0
+    assert (resultado["partidas"] == 80).all()

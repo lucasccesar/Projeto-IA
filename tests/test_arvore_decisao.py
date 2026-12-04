@@ -50,3 +50,23 @@ def test_grafico_usa_as_profundidades_da_propria_busca(tmp_path):
     caminho = tmp_path / "overfitting.png"
     grafico_overfitting(busca, caminho, folhas=(1, 20))
     assert caminho.stat().st_size > 0
+
+
+def test_avaliacao_no_teste_le_a_configuracao_do_resumo_gravado(tmp_path):
+    from src.evaluation.resultados import salvar_tabela
+    from src.models.arvore_decisao import MODELO, avaliar_teste
+
+    resumo = pd.DataFrame([
+        {"conjunto": "validacao", "modelo": MODELO, "max_depth": "None",
+         "min_samples_leaf": 20, "partidas": 100, "MAE": 2.0, "RMSE": 2.5, "R2": 0.1},
+        {"conjunto": "validacao", "modelo": MODELO, "max_depth": 3,
+         "min_samples_leaf": 1, "partidas": 100, "MAE": 1.0, "RMSE": 1.5, "R2": 0.2},
+    ])
+    salvar_tabela(resumo, "resumo.csv", tmp_path)
+    lido = pd.read_csv(tmp_path / "resumo.csv", keep_default_na=False)
+
+    resultado = avaliar_teste(_conjunto(300, 0), _conjunto(100, 2), lido)
+    assert list(resultado["modelo"]) == ["baseline_media", MODELO]
+    assert resultado.loc[1, "max_depth"] == 3
+    assert resultado.loc[1, "min_samples_leaf"] == 1
+    assert (resultado["partidas"] == 100).all()

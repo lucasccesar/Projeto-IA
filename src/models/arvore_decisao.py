@@ -1,5 +1,9 @@
-"""Árvore de Decisão para prever kills a partir do histórico do jogador."""
+"""Árvore de Decisão para prever kills a partir do histórico do jogador.
 
+Com `--teste`, avalia no teste a configuração já escolhida na validação (não refaz a busca).
+"""
+
+import argparse
 from itertools import product
 from pathlib import Path
 
@@ -8,6 +12,7 @@ from matplotlib.figure import Figure
 from sklearn.tree import DecisionTreeRegressor
 
 from src.data.dataset_final import FEATURE_COLUMNS, carregar_dataset_final, separar_entradas_alvo
+from src.evaluation.avaliacao_teste import avaliar_no_teste
 from src.evaluation.metricas import calcular_metricas, metricas_treino_validacao
 from src.evaluation.resultados import formatar_tabela, salvar_tabela
 from src.preprocessing.separacao_dados import dividir_por_tempo
@@ -20,6 +25,7 @@ ARQUIVO_BUSCA = "arvore_decisao_busca.csv"
 ARQUIVO_RESUMO = "arvore_decisao_kills.csv"
 ARQUIVO_IMPORTANCIAS = "arvore_decisao_importancias.csv"
 ARQUIVO_FIGURA = "arvore_decisao_overfitting.png"
+ARQUIVO_TESTE = "arvore_decisao_teste.csv"
 
 # Texto usado nas tabelas para max_depth=None (árvore sem limite de profundidade).
 SEM_LIMITE = "None"
@@ -152,9 +158,33 @@ def grafico_overfitting(
     fig.savefig(caminho, dpi=120)
 
 
+def avaliar_teste(
+    treino: pd.DataFrame, teste: pd.DataFrame, resumo: pd.DataFrame
+) -> pd.DataFrame:
+    """Avalia no teste a configuração do resumo de validação (`arvore_decisao_kills.csv`)."""
+    configuracao = melhor_configuracao(resumo.sort_values("MAE", kind="stable"))
+    colunas = {**configuracao, "max_depth": _rotulo_profundidade(configuracao["max_depth"])}
+    return avaliar_no_teste(criar_modelo(**configuracao), treino, teste, MODELO, colunas)
+
+
 def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--teste",
+        action="store_true",
+        help="avalia no teste a configuração já selecionada na validação (não refaz a busca)",
+    )
+    args = parser.parse_args()
+
     # Lê o dataset final, gerado por `python -m src.data.dataset_final`.
-    treino, validacao, _ = dividir_por_tempo(carregar_dataset_final())
+    treino, validacao, teste = dividir_por_tempo(carregar_dataset_final())
+    if args.teste:
+        resumo = pd.read_csv(PASTA_METRICAS / ARQUIVO_RESUMO, keep_default_na=False)
+        resultado = avaliar_teste(treino, teste, resumo)
+        salvar_tabela(resultado, ARQUIVO_TESTE)
+        print(formatar_tabela(resultado))
+        print(f"Resultados salvos em {PASTA_METRICAS}")
+        return
 
     busca = buscar_hiperparametros(treino, validacao)
     configuracao = melhor_configuracao(busca)
