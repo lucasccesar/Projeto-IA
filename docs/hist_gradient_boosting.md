@@ -111,9 +111,3 @@ Os resultados estão em `results/metrics/hist_gradient_boosting_teste.csv` e na 
 - **Cada loss ganha na métrica que otimiza.** `absolute_error` minimiza o erro absoluto e tem o menor MAE. `squared_error` minimiza o erro quadrático e tem o menor RMSE e o maior R². Como o MAE é a métrica principal do projeto, a configuração selecionada usa `absolute_error`.
 - **Modelos mais simples se saíram melhor.** Árvores menores (15 folhas), folhas maiores (200 partidas) e menos ajuste total (`learning_rate` 0,05 ou `max_iter` 100) deram o menor MAE. As configurações mais complexas reduzem o erro no treino (até 5,03) sem melhorar a validação, o que indica um começo de overfitting. A `l2_regularization` praticamente não mudou o resultado.
 - **Interpretação:** assim como na Árvore de Decisão e na Regressão Linear, o histórico atual explica só uma parte pequena da variação das kills. O boosting não encontrou padrões não lineares relevantes além do que a Regressão Linear já captura.
-
-## 6. Próximos passos
-
-- Testar `loss="poisson"`, prevista em `docs/modelos_regressao.md`, já que `qtKill` é uma contagem.
-- Se os próximos modelos também ficarem perto de MAE 5,36, priorizar novas features em vez de modelos mais complexos.
-- Os resultados de teste não devem ser usados para ajustar este ou outros modelos; a escolha do modelo final continua sendo feita na validação.

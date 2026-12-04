@@ -129,8 +129,3 @@ As duas configurações do HGB foram escolhidas só com a validação, treinadas
 - **O PSO chegou a um `learning_rate` parecido com o da grade.** O `gbest` usou 0,047, perto do 0,05 da grid search, com menos árvores (201 contra 300) e árvores menores (9 folhas contra 15).
 - **A `l2_regularization` mudou sem efeito claro.** O `gbest` ficou com valores entre 1,38 e 1,58, mas a grid search já tinha mostrado que esse hiperparâmetro quase não altera o MAE.
 - **Custo:** o PSO fez 109 treinos (cerca de 2 min 20 s), contra 64 da grid search (cerca de 1 min 20 s).
-
-## 7. Próximos passos
-
-- Rodar o PSO com outras sementes para medir quanto o MAE final varia. Se a variação for maior que a diferença para a grid search, a vantagem do PSO não é confiável.
-- Os resultados de teste não devem ser usados para escolher entre a configuração do PSO e a da grid search; a escolha do modelo final continua sendo feita na validação.
