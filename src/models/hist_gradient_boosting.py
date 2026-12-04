@@ -10,23 +10,19 @@ from itertools import product
 import pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
 
-from src.data.colunas import TARGET_COLUMN
 from src.data.dataset_final import carregar_dataset_final, separar_entradas_alvo
-from src.evaluation.metricas import calcular_metricas, metricas_treino_validacao
+from src.evaluation.avaliacao_teste import avaliar_no_teste as avaliar_modelo_no_teste
+from src.evaluation.metricas import metricas_treino_validacao
 from src.evaluation.resultados import formatar_tabela, salvar_tabela
 from src.preprocessing.separacao_dados import dividir_por_tempo
 from src.utils.caminhos import PASTA_METRICAS
 
 SEMENTE = 42
 MODELO = "hist_gradient_boosting"
-BASELINE = "baseline_media"
 
 ARQUIVO_BUSCA = "hist_gradient_boosting_busca.csv"
 ARQUIVO_RESUMO = "hist_gradient_boosting_kills.csv"
 ARQUIVO_TESTE = "hist_gradient_boosting_teste.csv"
-
-# Coluna do dataset com a média histórica de kills, usada como baseline no teste.
-COLUNA_BASELINE = "mediaKills_hist"
 
 LOSSES = ("squared_error", "absolute_error")
 
@@ -165,37 +161,12 @@ def configuracao_selecionada(resumo: pd.DataFrame) -> dict:
 def avaliar_no_teste(
     treino: pd.DataFrame, teste: pd.DataFrame, configuracao: dict, nome_modelo: str = MODELO
 ) -> pd.DataFrame:
-    """Avaliação final da configuração já escolhida na validação.
+    """Avaliação final da configuração já escolhida na validação, junto com a baseline.
 
-    O modelo é treinado só no treino, como na busca, e a configuração vem do
-    resumo de validação: o teste não participa de nenhuma escolha. A baseline
-    (média histórica de kills do jogador) é avaliada nas mesmas partidas.
     `nome_modelo` identifica a busca que escolheu a configuração (grid search ou PSO).
     """
-    X_treino, y_treino = separar_entradas_alvo(treino)
-    X_teste, y_teste = separar_entradas_alvo(teste)
-    modelo = criar_modelo(**configuracao).fit(X_treino, y_treino)
-
-    linhas = [
-        {
-            "conjunto": "teste",
-            "modelo": BASELINE,
-            **{nome: None for nome in PARAMETROS},
-            "partidas": len(teste),
-            **calcular_metricas(teste[TARGET_COLUMN], teste[COLUNA_BASELINE]),
-        },
-        {
-            "conjunto": "teste",
-            "modelo": nome_modelo,
-            **configuracao,
-            "partidas": len(teste),
-            **calcular_metricas(y_teste, modelo.predict(X_teste)),
-        },
-    ]
-    # A linha da baseline não tem hiperparâmetros; o tipo Int64 aceita o valor vazio
-    # sem transformar os inteiros em float (300 em vez de 300.000000 no CSV).
-    inteiros = {nome: "Int64" for nome, tipo in TIPOS_PARAMETROS.items() if tipo is int}
-    return pd.DataFrame(linhas).astype(inteiros)
+    modelo = criar_modelo(**configuracao)
+    return avaliar_modelo_no_teste(modelo, treino, teste, nome_modelo, configuracao)
 
 
 def main_teste(treino: pd.DataFrame, teste: pd.DataFrame) -> None:

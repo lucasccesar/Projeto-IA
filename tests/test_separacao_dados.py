@@ -1,7 +1,11 @@
 import pandas as pd
 import pytest
 
-from src.preprocessing.separacao_dados import dividir_por_tempo, verificar_ordem_temporal
+from src.preprocessing.separacao_dados import (
+    dividir_por_tempo,
+    resumo_separacao,
+    verificar_ordem_temporal,
+)
 
 
 def _dados(n=100):
@@ -56,3 +60,15 @@ def test_verificacao_falha_quando_os_conjuntos_se_sobrepoem():
         verificar_ordem_temporal(validacao, treino, teste)
     with pytest.raises(ValueError, match="Validação invade"):
         verificar_ordem_temporal(treino, teste, validacao)
+
+
+def test_resumo_mostra_linhas_proporcao_periodo_e_jogadores():
+    treino, validacao, teste = dividir_por_tempo(_dados())
+    resumo = resumo_separacao(treino, validacao, teste)
+
+    assert list(resumo.index) == ["Treino", "Validação", "Teste"]
+    assert resumo["Linhas"].tolist() == [70, 15, 15]
+    assert resumo["Porcentagem (%)"].tolist() == [70.0, 15.0, 15.0]
+    assert resumo.loc["Treino", "Primeira data"] == pd.Timestamp("2020-01-01")
+    assert resumo.loc["Teste", "Última data"] == pd.Timestamp("2020-04-09")
+    assert resumo["Jogadores"].tolist() == [5, 5, 5]

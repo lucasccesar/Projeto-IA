@@ -3,9 +3,9 @@ import pandas as pd
 import pytest
 
 from src.data.dataset_final import FEATURE_COLUMNS, TARGET_COLUMN
+from src.evaluation.avaliacao_teste import BASELINE
 from src.evaluation.resultados import salvar_tabela
 from src.models.hist_gradient_boosting import (
-    BASELINE,
     PARAMETROS,
     avaliar_no_teste,
     configuracao_selecionada,
@@ -18,6 +18,7 @@ from src.models.hist_gradient_boosting_pso import (
     buscar_hiperparametros,
     grafico_convergencia,
     inicializar_posicoes,
+    mae_da_grid_search,
     otimizar_pso,
     resumo_validacao,
     vetor_para_configuracao,
@@ -174,3 +175,11 @@ def test_grafico_de_convergencia_e_gravado(tmp_path):
     caminho = tmp_path / "convergencia.png"
     grafico_convergencia(historico, caminho, mae_referencia=5.358)
     assert caminho.is_file() and caminho.stat().st_size > 0
+
+
+def test_referencia_da_grid_search_e_o_menor_mae_do_resumo(tmp_path):
+    assert mae_da_grid_search(tmp_path) is None
+    pd.DataFrame({"loss": ["squared_error", "absolute_error"], "MAE": [5.36, 5.358]}).to_csv(
+        tmp_path / "hist_gradient_boosting_kills.csv", index=False
+    )
+    assert mae_da_grid_search(tmp_path) == 5.358

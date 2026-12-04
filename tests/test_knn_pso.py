@@ -6,10 +6,12 @@ from src.data.dataset_final import FEATURE_COLUMNS, TARGET_COLUMN, separar_entra
 from src.evaluation.metricas import calcular_metricas
 from src.models.knn import DISTANCIAS, criar_modelo
 from src.models.knn_pso import (
+    ARQUIVO_GRAFICO,
     AvaliadorKNN,
     buscar_hiperparametros_pso,
     decodificar_posicao,
     limites_posicao,
+    salvar_grafico_convergencia,
 )
 
 K_MINIMO, K_MAXIMO = 1, 40
@@ -95,3 +97,12 @@ def test_k_maior_que_o_treino_e_rejeitado():
         buscar_hiperparametros_pso(
             _conjunto(30, 0), _conjunto(10, 1), tamanho_enxame=2, num_iteracoes=1, k_maximo=31
         )
+
+
+def test_grafico_de_convergencia_e_gravado(tmp_path, monkeypatch):
+    # A função grava em PASTA_FIGURAS; o teste troca a pasta por uma temporária.
+    monkeypatch.setattr("src.models.knn_pso.PASTA_FIGURAS", tmp_path)
+    _, historico = _buscar(_conjunto(250, 0), _conjunto(80, 1))
+    salvar_grafico_convergencia(historico)
+    caminho = tmp_path / ARQUIVO_GRAFICO
+    assert caminho.is_file() and caminho.stat().st_size > 0
